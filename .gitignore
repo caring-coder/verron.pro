@@ -4,6 +4,7 @@ target/
 # IDE / tooling
 .idea/
 .junie/
+.vscode/
 
 # OS
 Thumbs.db
