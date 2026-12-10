@@ -565,6 +565,12 @@ Checks:
 * Lighthouse accessibility ≥ 95 on one docs page and one blog post.
 * All links in `office-stamper/README.adoc:121,129` resolve, or are corrected.
 
+*Status (2026-12-10):* P5-1 is committed in `maven-skin` as `a3092ff`. The rebuild after the fixes is green, and the audit over `target/staging` (21 pages) reports no `<html>` without `lang`, no unresolved internal link or anchor, no remaining WCAG / IE 11 / minification / high-contrast claim, 39 parseable JSON-LD blocks, and no page requesting Mermaid or Pako.
+
+P5-2 on the local builds: `blog` rebuilds green and its audit (102 pages) reports no unresolved link or anchor and 98 parseable JSON-LD blocks; the canonical URL equals the sitemap `<loc>` on both home pages; no `<ul>` wraps a `.toc-container`. The one real regression found was asset loading: `blog/_layouts/default.html` requested `mermaid_v10.js` (7.4 MB) and `pako` on every page. They are now gated on the rendered content containing `language-mermaid`, `language-plantuml`, `language-dot` or `data-diagram-type` (`1820f89`), so 11 pages load them instead of 102 and the other 91 drop 7.65 MB; a PlantUML page still renders its Kroki image and a Mermaid page its inline SVG, with no console errors.
+
+Still open: Lighthouse is not installed here, so the accessibility >= 95 check has not been run; the `asciidoc`, `imageio` and `office-stamper` legs need `1.0.14` published and the pins bumped. `office-stamper/README.adoc:121` links `{docs}/engine/3-update.html`, which 404s because no such page exists in `engine/src/site/asciidoc`; the real guide is `compatibility.html#migrating_from_3_8_x`. Not corrected yet because that submodule is checked out on `renovate/docx4j17.version`.
+
 === P5-3. Commit and merge order (later, not now)
 
 . Commit Phase 0-2 in `maven-skin` on its own branch; open PR; merge with a merge commit.
