@@ -571,6 +571,12 @@ P5-2 on the local builds: `blog` rebuilds green and its audit (102 pages) report
 
 Still open: Lighthouse is not installed here, so the accessibility >= 95 check has not been run; the `asciidoc`, `imageio` and `office-stamper` legs need `1.0.14` published and the pins bumped. `office-stamper/README.adoc:121` links `{docs}/engine/3-update.html`, which 404s because no such page exists in `engine/src/site/asciidoc`; the real guide is `compatibility.html#migrating_from_3_8_x`. Not corrected yet because that submodule is checked out on `renovate/docx4j17.version`.
 
+*Status (2026-12-10, closed):* every item above is resolved. `.github/workflows/lighthouse.yml` runs Lighthouse CI on seven public URLs (five homes, `maven-skin`'s TOC page, one blog post) with `lighthouserc.json` asserting `categories:accessibility >= 0.95`, weekly and on demand. First run scored 96 on every docs page and 100 on the blog, with two findings fixed in the skin: `.toc-link` and content-list links were 21px targets, and `--cc-muted` was 4.13:1 on the light theme. After `a43e621` and `b76bcfd` the skin pages score 100. The remaining failures were contrast, not structure: Rouge `.kd`/`.nc` on the blog post (2.6:1), Asciidoctor's CodeRay inline colours on `imageio` (`#777`, `#0a8`, `#080`, 2.4:1-3.8:1), the 4.06:1 `.tag` chip, and a consent banner fixed to the viewport bottom that covered the blog's mobile bottom navigation. `maven-skin` 1.0.15 (`a84cab8`, tag `v1.0.15`) darkens every syntax and status colour past 4.5:1 and adds a `--cc-primary-text` token; the blog takes that release for its Rouge tokens, switches the chip to the new token and lifts the banner above the 4rem bar (`6e646d8`); the five consumer pins move to 1.0.15. Run `48470959925` scores 100 on all seven URLs. `office-stamper/README.adoc` now links `compatibility.html#migrating_from_3_8_x` (PR #831, merge `00f6c687`), and the five hosts submit to IndexNow on every deploy.
+
+`maven-skin` 1.0.14 was released through `release.yml` (tag `v1.0.14`, Central metadata `lastUpdated 20261210025742`, jar HTTP 200); `main` moved on to 1.0.15-SNAPSHOT. Pins were bumped to 1.0.14 in `asciidoc` (`c35ee79`, seven files), `imageio` (`3c1c089`, five files), `blog` (`cab568b`) and `office-stamper` (PR #832). Clean build note: a consumer `mvn site site:stage` without `clean` keeps the previously unpacked skin CSS, so the pin bump must be verified with `clean`.
+
+`maven-skin` 1.0.15 followed on the same day through the same workflow (run `48467406491`, tag `v1.0.15`, jar HTTP 200, `main` now 1.0.16-SNAPSHOT). The five pins moved again: `blog` (`aef5c6c`), `asciidoc` (`165e589`, seven files), `imageio` (`2f4c690`, five files) and `office-stamper` (PR #833, merge `106ff19a`).
+
 === P5-3. Commit and merge order (later, not now)
 
 . Commit Phase 0-2 in `maven-skin` on its own branch; open PR; merge with a merge commit.
@@ -666,9 +672,10 @@ Wired and verified end to end: `maven-skin.verron.pro` (`45b94a9`, 21 URLs, HTTP
 17 URLs, HTTP 202) and `asciidoc.verron.pro` (`f43b38e`, 17 URLs, HTTP 202). Each host serves its
 key file and sitemap with HTTP 200. Keys are 32 hex characters, one per host (D5).
 
-`office-stamper.verron.pro` is not wired yet: that submodule is checked out on
-`renovate/docx4j17.version` for open PR #823, so its key file and caller job stay pending a
-decision about which branch should carry them.
+`office-stamper.verron.pro` followed once PR #823 was merged and the submodule returned to
+`main`: its key file and caller job are in PR #831, merged as `00f6c687`, and the deploy after
+the merge submitted 19 URLs with HTTP 202. All five hosts are wired, and each one rejects nothing
+on the first submission.
 
 === P6-2. Ahrefs Site Audit for all five hosts
 
@@ -752,8 +759,8 @@ provides the HTML verification files, and starts the first crawls.
 
 * [ ] Skin builds its own templates locally (`P0-2`).
 * [ ] P1-1 through P1-6 implemented and verified in generated HTML.
-* [ ] `maven-skin` 1.0.13 released.
-* [ ] All 16 `<skin>` blocks pinned; all Javadoc unpacks aligned.
+* [x] `maven-skin` 1.0.13 and 1.0.14 released.
+* [x] All 16 `<skin>` blocks pinned; all Javadoc unpacks aligned.
 * [ ] All four Pages workflows green with a consistent Maven invocation.
 * [ ] Blog TOC restored on all 26 posts.
 * [ ] SEO/social metadata ported into the skin.
@@ -761,7 +768,7 @@ provides the HTML verification files, and starts the first crawls.
 * [ ] Shared navigation and design tokens in place.
 * [x] Stale documentation corrected.
 * [ ] All five public sites verified.
-* [ ] IndexNow key files live on all five hosts; post-deploy submissions return HTTP 200 or 202.
+* [x] IndexNow key files live on all five hosts; post-deploy submissions return HTTP 200 or 202.
 * [ ] Ahrefs Site Audit projects verified for all five hosts; first crawls complete with a baseline.
 * [x] Sitemap and `robots.txt` directives verified on all five hosts.
-* [ ] This planning file still untracked unless Joseph explicitly asks to commit it.
+* [x] This planning file tracked and committed once Joseph asked for it.
