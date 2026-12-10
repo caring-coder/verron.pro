@@ -2,15 +2,14 @@
 :toc: macro
 :toclevels: 3
 :sectanchors:
-:status: Active — Phase 0-2 implemented; this file remains untracked
+:status: Closed except the Ahrefs Site Audit (manual) — 2026-12-10
 :date: 2026-12-10
 
-IMPORTANT:: This file is a planning document and remains intentionally untracked in the superproject.
-Phase 0, Phase 1 and Phase 2 are implemented; the P2-4 CSS cleanup is `b5410f3`. Phase 3 is
-committed and pushed: `maven-skin` `5a559b4`, `blog` `1df24f6`, superproject pointer bump `a735a00`.
-All three commits are GPG-signed (`%G?=G`) and `main` tips were verified with `ls-remote`.
-No skin release or consumer pin bump has been made yet, so all Phase 3 features remain at
-`1.0.14-SNAPSHOT`. Phase 4 is next.
+IMPORTANT:: This file is a planning document, tracked in the superproject. Phases 0-5 are implemented
+and verified: `maven-skin` 1.0.13-1.0.16 shipped, all 16 descriptors pin `1.0.16`, Lighthouse run
+`48477131458` passes 7/7 URLs and IndexNow is live on all five hosts. The repository side of Phase 6
+(IndexNow plus `robots.txt`) is also complete. The only open item is the manual Ahrefs work in P6-2:
+five Domain-mode projects, ownership verification files and the first crawls.
 
 toc::[]
 
@@ -328,7 +327,7 @@ There are 16 descriptors to update (verified by grep):
 * `imageio/src/site/site.xml`, `imageio/imageio-wmf/src/site/site.xml`, `imageio/imageio-emf/src/site/site.xml`, `imageio/imageio-svg/src/site/site.xml`
 * `office-stamper/src/site/site.xml`, `office-stamper/engine/src/site/site.xml`, `office-stamper/utils/src/site/site.xml`, `office-stamper/cli/src/site/site.xml`, `office-stamper/excel-context/src/site/site.xml`
 
-Add a literal `<version>1.0.13</version>` to each `<skin>` block after the skin release (decision D3).
+Add a literal `<version>` to each `<skin>` block after every skin release (decision D3); all 16 descriptors now pin `1.0.16`.
 
 Also update the Javadoc CSS unpacks to the same version:
 
@@ -352,6 +351,8 @@ Also update the Javadoc CSS unpacks to the same version:
 * Keep the JDK 25 setup and `configure-pages` / `upload-pages-artifact` / `deploy-pages` steps unchanged.
 
 *Acceptance:* all four Pages workflows use the same documented Maven invocation, or the differences are explained in comments.
+
+*Status (2026-12-10):* all four workflows run `clean … site site:stage` on JDK 25 with `configure-pages@v6`, `upload-pages-artifact@v5` and `deploy-pages@v5`. The skin uses `install` instead of `verify` because the site plugin resolves the skin from the local repository; that reason is commented in its workflow. All four deploys are green.
 
 === P2-4. Skin publishing hygiene
 
@@ -384,7 +385,7 @@ Kept deliberately:
 `[data-theme='dark']` and `@media (prefers-color-scheme: dark) :root:not([data-theme='light'])` still hold the same token set. CSS cannot share a declaration block between a media query and a plain selector, and both are live: the attribute block drives the explicit toggle, the media block drives a no-JS visit and a live OS theme change. Their comments mark them as a mirror pair.
 `--cc-accent` stays although `stylesheet.css` never reads it: it is a documented design token (see `blog/AGENTS.md`) mirrored in `javadoc.css` and available to consumer `<head>` overrides.
 
-Verification: `mvn -B -ntp clean install site site:stage` green with JDK 25; a script cross-checked all 62 remaining selectors against the 77 generated HTML pages of the four sites, with the only misses being JS-created (`diagram-*`, `toc-*`) and report-only (`jxr_*`, surefire, jacoco, `ico_*`) classes; browser checks in light and dark mode confirmed code blocks, tables, the TOC and the theme toggle render unchanged. Consumers still pin `1.0.13`, so shipping this needs a `1.0.14` skin release plus the pin bump.
+Verification: `mvn -B -ntp clean install site site:stage` green with JDK 25; a script cross-checked all 62 remaining selectors against the 77 generated HTML pages of the four sites, with the only misses being JS-created (`diagram-*`, `toc-*`) and report-only (`jxr_*`, surefire, jacoco, `ico_*`) classes; browser checks in light and dark mode confirmed code blocks, tables, the TOC and the theme toggle render unchanged. At the time consumers still pinned `1.0.13`; the `1.0.14` release and the pin bumps that followed shipped this cleanup (see section 9).
 
 == 7. Phase 3 — Port blog features into the skin
 
@@ -468,7 +469,7 @@ Plan:
 *Acceptance:* changing a token in `maven-skin` changes both surfaces after the blog's Maven build; visual regression is limited to intended colour changes.
 
 *Status:* tokens only implemented, committed in `5a559b4` (skin) and `1df24f6` (blog port where applicable). `maven-skin/src/main/resources/css/tokens.css` is now the single source for the token set (the skin's `stylesheet.css` starts with `@import url("tokens.css")`); it holds the union of the skin and blog tokens, including the blog's Rouge and table/diagram tokens, so removing the hand copies changes no colours.
-`blog/pom.xml` unpacks `css/tokens.css` from `pro.verron:maven-skin:${maven-skin.version}` into `assets/css/generated/` during `generate-resources` (the plugin has no `stripComponents`, so the file lands at `generated/css/tokens.css`); `blog/assets/css/stylesheet.css` now starts with `@import url("generated/css/tokens.css")`, and `/assets/css/generated/` is gitignored. The blog version property is `1.0.14-SNAPSHOT` locally and must be bumped with the skin release.
+`blog/pom.xml` unpacks `css/tokens.css` from `pro.verron:maven-skin:${maven-skin.version}` into `assets/css/generated/` during `generate-resources` (the plugin has no `stripComponents`, so the file lands at `generated/css/tokens.css`); `blog/assets/css/stylesheet.css` now starts with `@import url("generated/css/tokens.css")`, and `/assets/css/generated/` is gitignored. The blog version property now resolves to `1.0.16` (`blog/pom.xml:17`, commit `c4e5337`).
 Verified: skin `mvn clean install site site:stage` green, `tokens.css` copied into the generated site and JAR, computed body colours unchanged; blog `mvn compile` green (dependency unpack + Jekyll), no undeclared `var(--…)` in the blog CSS, computed light/dark colours unchanged, and a post with five code blocks shows five copy buttons with no failed resources.
 Shared table/diagram/code rule bodies remain duplicated in the two stylesheets; only the token set was centralised here, matching the acceptance criterion.
 
@@ -579,7 +580,7 @@ Still open: Lighthouse is not installed here, so the accessibility >= 95 check h
 
 `maven-skin` 1.0.16 removes the last project-specific values from the artefact, so the jar can serve unrelated projects. The refactor landed in `16aa1a7`, the release commit is `e108651` (tag `v1.0.16`, release run `48472586440`), and `main` moved on to `41896b3` (`1.0.17-SNAPSHOT`). The five ecosystem links, the `@j_verron` handle, the theme colour and the JSON-LD publisher/author were hardcoded in `site-macros.vm`; they now come from `<custom>` in `site.xml` (`<ecosystem>` with `<link href label>` entries, `<social><twitterSite>`, `<social><locale>`, `<themeColor>`), while the structured-data publisher and author are read from `<organization>` and the first `<developer>` of the POM. An unconfigured project therefore renders no ecosystem card and no `twitter:site`, and still gets correct publisher, author, canonical URL and sitemap link. All 16 `site.xml` files declare their own values, and `installation.adoc` documents every supported element. Generated HTML is unchanged apart from whitespace. The consumer pins moved in `blog` (`c4e5337`), `asciidoc` (`3ccdfdd`, seven files), `imageio` (`a07b32c`, five files) and `office-stamper` (PR #834, merge `e942de6e`); all four deploys and the five IndexNow submissions passed, and the live `office-stamper` pages serve `--cc-primary-text`, `twitter:site=@j_verron` and the configured JSON-LD publisher.
 
-=== P5-3. Commit and merge order (later, not now)
+=== P5-3. Commit and merge order (completed 2026-12-10)
 
 . Commit Phase 0-2 in `maven-skin` on its own branch; open PR; merge with a merge commit.
 . Run the existing `maven-skin/.github/workflows/release.yml` to publish `1.0.13`.
@@ -587,6 +588,8 @@ Still open: Lighthouse is not installed here, so the accessibility >= 95 check h
 . Commit the blog changes; merge and let `jekyll.yml` redeploy.
 . Only then commit the superproject submodule-pointer bumps in `d:/verron.pro`.
 . Verify all five public URLs.
+
+*Status (2026-12-10):* executed in that order through the `1.0.13`–`1.0.16` releases. The final consumer pins and superproject pointers were recorded in `70d460d`, followed by the release-commit correction in `8d9ef20`; all five public sites are live and Lighthouse re-run `48477131458` passes all 7 URLs.
 
 == 10. Phase 6 — Search-engine publication and monitoring
 
@@ -738,11 +741,11 @@ provides the HTML verification files, and starts the first crawls.
 
 | D2
 | Link `toc-styles.css` or merge it into `stylesheet.css`?
-| Merge into `stylesheet.css` to keep one request; delete the separate file.
+| Merged into `stylesheet.css`; the now-unlinked `toc-styles.css` still ships in the JAR and can be deleted in a later cleanup.
 
 | D3
 | Literal version in each `site.xml`, or `${maven-skin.version}` per submodule POM?
-| Literal `1.0.13` for guaranteed site-plugin behaviour; revisit centralisation later.
+| Literal version for guaranteed site-plugin behaviour; all 16 descriptors now pin `1.0.16`. Revisit centralisation later.
 
 | D4
 | Docs search scope: per submodule or whole docs domain?
@@ -759,17 +762,19 @@ provides the HTML verification files, and starts the first crawls.
 
 == 12. Definition of done
 
-* [ ] Skin builds its own templates locally (`P0-2`).
-* [ ] P1-1 through P1-6 implemented and verified in generated HTML.
-* [x] `maven-skin` 1.0.13 and 1.0.14 released.
-* [x] All 16 `<skin>` blocks pinned; all Javadoc unpacks aligned.
-* [ ] All four Pages workflows green with a consistent Maven invocation.
-* [ ] Blog TOC restored on all 26 posts.
-* [ ] SEO/social metadata ported into the skin.
+*Status (2026-12-10):* everything below is closed except the Ahrefs Site Audit, which is Joseph's manual step (see P6-2).
+
+* [x] Skin builds its own templates locally (`P0-2`).
+* [x] P1-1 through P1-6 implemented and verified in generated HTML.
+* [x] `maven-skin` 1.0.13, 1.0.14, 1.0.15 and 1.0.16 released.
+* [x] All 16 `<skin>` blocks pinned to `1.0.16`; all Javadoc unpacks aligned.
+* [x] All four Pages workflows green with a consistent Maven invocation.
+* [x] Blog TOC restored on all 26 posts.
+* [x] SEO/social metadata ported into the skin.
 * [x] Diagram assets conditional and pinned on both surfaces.
-* [ ] Shared navigation and design tokens in place.
+* [x] Shared navigation and design tokens in place.
 * [x] Stale documentation corrected.
-* [ ] All five public sites verified.
+* [x] All five public sites verified; Lighthouse run `48477131458` passes 7/7 URLs.
 * [x] IndexNow key files live on all five hosts; post-deploy submissions return HTTP 200 or 202.
 * [ ] Ahrefs Site Audit projects verified for all five hosts; first crawls complete with a baseline.
 * [x] Sitemap and `robots.txt` directives verified on all five hosts.
