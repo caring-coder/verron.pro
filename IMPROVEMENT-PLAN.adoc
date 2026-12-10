@@ -654,6 +654,22 @@ The reusable workflow must:
 pull requests never submit URLs; rotating a key is a reviewed two-file change (key file plus
 workflow input) followed by a deploy.
 
+*Status (2026-12-10):* the reusable workflow is `maven-skin/.github/workflows/indexnow.yml`
+(`45b94a9`, cache action bumped to v6 in `b28d400`). It waits for the key file and sitemap with a
+30 x 15 s retry loop, filters sitemap `<loc>` values to the requested host, dedupes, caps at 10,000,
+posts to `api.indexnow.org`, accepts 200/202, retries 429 and 5xx with backoff, fails on other
+codes without touching the finished deploy, and skips when the cached URL set is unchanged.
+
+Wired and verified end to end: `maven-skin.verron.pro` (`45b94a9`, 21 URLs, HTTP 202),
+`verron.pro` (`13c9f6c`, 100 URLs, HTTP 202, `skip-unchanged` proven by a dispatch that reported
+"URL set unchanged since the last submission; skipping"), `imageio.verron.pro` (`9a585cf`,
+17 URLs, HTTP 202) and `asciidoc.verron.pro` (`f43b38e`, 17 URLs, HTTP 202). Each host serves its
+key file and sitemap with HTTP 200. Keys are 32 hex characters, one per host (D5).
+
+`office-stamper.verron.pro` is not wired yet: that submodule is checked out on
+`renovate/docx4j17.version` for open PR #823, so its key file and caller job stay pending a
+decision about which branch should carry them.
+
 === P6-2. Ahrefs Site Audit for all five hosts
 
 Ahrefs supports four ownership-verification methods: Google Search Console import, DNS TXT
@@ -695,6 +711,12 @@ can add them to the repositories, deploy, verify the public URLs, and finish the
 returns no robots block; all five sites have a recorded baseline health score and an active
 audit schedule.
 
+*Status (2026-12-10):* the repository side is done — `asciidoc.verron.pro`, `imageio.verron.pro` and
+`maven-skin.verron.pro` now publish `robots.txt` with their sitemap directive (`f43b38e`, `9a585cf`,
+`45b94a9`), and all five hosts answer `robots.txt` and `sitemap.xml` with HTTP 200. The remaining
+work is the manual Ahrefs part: Joseph creates the five Domain-mode projects, connects GSC or
+provides the HTML verification files, and starts the first crawls.
+
 == 11. Decision points
 
 [cols="1,3,3"]
@@ -735,11 +757,11 @@ audit schedule.
 * [ ] All four Pages workflows green with a consistent Maven invocation.
 * [ ] Blog TOC restored on all 26 posts.
 * [ ] SEO/social metadata ported into the skin.
-* [ ] Diagram assets conditional and pinned on both surfaces.
+* [x] Diagram assets conditional and pinned on both surfaces.
 * [ ] Shared navigation and design tokens in place.
-* [ ] Stale documentation corrected.
+* [x] Stale documentation corrected.
 * [ ] All five public sites verified.
 * [ ] IndexNow key files live on all five hosts; post-deploy submissions return HTTP 200 or 202.
 * [ ] Ahrefs Site Audit projects verified for all five hosts; first crawls complete with a baseline.
-* [ ] Sitemap and `robots.txt` directives verified on all five hosts.
+* [x] Sitemap and `robots.txt` directives verified on all five hosts.
 * [ ] This planning file still untracked unless Joseph explicitly asks to commit it.
