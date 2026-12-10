@@ -1,0 +1,739 @@
+= Maven Skin + verron.pro site improvement plan
+:toc: macro
+:toclevels: 3
+:sectanchors:
+:status: Active — Phase 0-2 implemented; this file remains untracked
+:date: 2026-12-10
+
+IMPORTANT:: This file is a planning document and remains intentionally untracked in the superproject.
+Phase 0, Phase 1 and Phase 2 are implemented; the P2-4 CSS cleanup is `b5410f3`. Phase 3 is
+committed and pushed: `maven-skin` `5a559b4`, `blog` `1df24f6`, superproject pointer bump `a735a00`.
+All three commits are GPG-signed (`%G?=G`) and `main` tips were verified with `ls-remote`.
+No skin release or consumer pin bump has been made yet, so all Phase 3 features remain at
+`1.0.14-SNAPSHOT`. Phase 4 is next.
+
+toc::[]
+
+== 1. Scope and topology
+
+There is no single `verron.pro` build. There are five independently deployed surfaces:
+
+[cols="1,1,2,2"]
+|===
+| Surface | URL | Generator | Source repo
+
+| Blog
+| `https://verron.pro`
+| Jekyll (`github-pages` gem)
+| `blog/`
+
+| Office-stamper docs
+| `https://office-stamper.verron.pro`
+| Maven Site + `maven-skin`
+| `office-stamper/`
+
+| AsciiDoc docs
+| `https://asciidoc.verron.pro`
+| Maven Site + `maven-skin`
+| `asciidoc/`
+
+| ImageIO docs
+| `https://imageio.verron.pro`
+| Maven Site + `maven-skin`
+| `imageio/`
+
+| Skin docs
+| `https://maven-skin.verron.pro`
+| Maven Site + `maven-skin`
+| `maven-skin/`
+|===
+
+The root `d:/verron.pro/pom.xml` is only a local reactor.
+The five directories above are separate Git submodules (see `.gitmodules:1-25`) and separate Maven builds.
+Consequences for this plan:
+
+* A root POM property will *not* be inherited by the submodules.
+* Version pins must be applied in each submodule's own `pom.xml` / `src/site/site.xml`.
+* Each submodule needs its own reviewed change; the superproject submodule-pointer bump comes last.
+
+== 2. Ground rules
+
+. No commit, no `git add`, no tag until this plan is reviewed.
+. Keep changes reviewable by phase; do not mix the skin release with consumer pinning.
+. Preserve the existing house style: AsciiDoc docs, signed commits when committing later, merge commits for merges (per the repository practice).
+. Prefer explicit versions over floating ranges or `@latest`.
+. Prefer CSS custom properties (the existing `--cc-*` / `--hl-*` tokens) over hardcoded colours.
+. Every skin change must be validated against generated HTML, not only against templates.
+. Every consumer-facing change must be validated after a `maven-skin` release, because consumers resolve the released JAR.
+
+== 3. Baseline evidence
+
+These are the concrete defects the plan addresses.
+
+[cols="2,4"]
+|===
+| Issue | Evidence
+
+| Empty `lang`
+| `maven-skin/src/main/resources/META-INF/maven/site.vm:10` emits `lang="$locale.language"`; `:35-37` emits the same empty value into `Content-Language`.
+
+| Invalid / unstyled TOC
+| `site.vm:166-170` wraps `#setupTableOfContents` in `<ul>`; `toc-macros.vm:12-17` emits a `<div>`. `site.vm:27` links only `stylesheet.css`, never `css/toc-styles.css`.
+
+| Positional TOC anchors
+| `js/toc-generator.js:62-64` assigns `heading-N` instead of reusing existing AsciiDoc anchors.
+
+| Sticky header hides anchors
+| `css/stylesheet.css:418-421` makes `.site-header` sticky; there is no `scroll-margin-top` / `scroll-padding-top`.
+
+| Cramped mobile layout
+| `css/stylesheet.css:156-160` uses `max-width: min(1200px, 80vw)` and no `box-sizing: border-box`.
+
+| Theme toggle not fully accessible
+| `site.vm:78-143` has no `aria-pressed`; `:205-215` never updates it.
+
+| Unpinned skin version
+| All 16 `src/site/site.xml` files declare only `groupId` + `artifactId`; Javadoc CSS unpacks are pinned to `1.0.12` in `office-stamper/pom.xml:95`, `asciidoc/pom.xml:136`, `imageio/pom.xml:210`, while the skin is `1.0.13-SNAPSHOT` (`maven-skin/pom.xml:11`).
+
+| Wrong site names
+| `asciidoc/src/site/site.xml:3` says `name="maven-skin"`; `office-stamper/engine/src/site/site.xml:3` says `name="office-stamper"`.
+
+| Inconsistent `-Pmut`
+| Present in `maven-skin/.github/workflows/pages.yml:33`, `imageio/.github/workflows/pages.yml:33`, `office-stamper/.github/workflows/pages.yml:33`; absent from `asciidoc/.github/workflows/pages.yml:33`. The `mut` profile exists only in `office-stamper/engine/pom.xml:57` and `office-stamper/utils/pom.xml:45`.
+
+| Blog TOC regression
+| `blog/_includes/sidebar/default.html:2` checks `page.aside.toc`, but 26 posts in `blog/_posts/` use `toc: true`.
+
+| Heavy always-on diagram JS
+| Skin: `site-macros.vm:291-308` loads Mermaid `mermaid@10` + Pako from jsDelivr on every page. Blog: `blog/_layouts/default.html:13-14` loads vendored Mermaid/Pako on every page.
+
+| Missing social/structured metadata
+| Blog has `twitter:image` / `summary_large_image` (`blog/_includes/head/social.html:24-27`) and JSON-LD (`blog/_includes/head/structured-data.html:17`). Skin has `twitter:card=summary`, no image, no JSON-LD (`site-macros.vm:313-343`).
+|===
+
+== 4. Phase 0 — Preparation
+
+=== P0-1. Capture a clean baseline
+
+The Java path is the local JDK 25; the default `java` on PATH is 21.
+Use the block matching your terminal. The CodeBuddy terminal on Windows is PowerShell by default.
+
+Git Bash:
+
+[source,bash]
+----
+export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-25.0.3.9-hotspot"
+export PATH="$JAVA_HOME/bin:$PATH"
+
+git -C /d/verron.pro status --short
+for d in maven-skin blog asciidoc imageio office-stamper; do
+  git -C "/d/verron.pro/$d" status --short
+done
+
+cd /d/verron.pro/maven-skin && mvn -B -ntp clean install site site:stage
+----
+
+PowerShell:
+
+[source,powershell]
+----
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-25.0.3.9-hotspot"
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+
+git -C "D:\verron.pro" status --short
+foreach ($d in "maven-skin", "blog", "asciidoc", "imageio", "office-stamper") {
+  git -C "D:\verron.pro\$d" status --short
+}
+
+Set-Location "D:\verron.pro\maven-skin"
+mvn -B -ntp clean install site site:stage
+----
+
+Save these generated snippets for comparison after the fixes:
+
+[source,bash]
+----
+grep -o '<html[^>]*>' target/staging/index.html
+grep -o '<div class="toc-container"[^>]*>' target/staging/project-info.html
+grep -o 'rel="stylesheet"[^>]*>' target/staging/index.html
+----
+
+In PowerShell, use `Select-String -Pattern '...'` instead of `grep`.
+
+=== P0-2. Make the skin build its own templates
+
+This must come before any template verification, otherwise `mvn site` silently renders the last released skin (`1.0.12`).
+
+*File:* `maven-skin/src/site/site.xml:6-9`
+
+[source,xml]
+----
+<skin>
+  <groupId>pro.verron</groupId>
+  <artifactId>maven-skin</artifactId>
+  <version>${project.version}</version>
+</skin>
+----
+
+*Verified 2026-12-09:* the site plugin interpolates `${project.version}` correctly.
+Two additional gotchas were found during validation:
+
+. The site plugin resolves the skin from the *installed local artifact*, not from `target/classes`. A stale `maven-skin-1.0.13-SNAPSHOT.jar` from 2026-12-04 was used until `install` ran.
+. Doxia does not re-render unchanged pages when `target/site` already exists, so a plain `site` run can hide template changes even after reinstalling.
+
+Therefore the build command must be `mvn clean install site site:stage`.
+The temporary marker test was performed with that command: the marker appeared in `target/staging/index.html` after a clean build and disappeared again after the marker was removed and the clean build was repeated.
+
+*Acceptance:* a local `mvn clean install site site:stage` reflects local template edits.
+
+== 5. Phase 1 — Skin correctness and accessibility
+
+All paths in this phase are relative to `maven-skin/`.
+
+=== P1-1. Real page language
+
+*Files:* `src/main/resources/META-INF/maven/site.vm:10`, `:35-37`
+
+Compute the language once and fall back to `en`:
+
+[source,velocity]
+----
+#set( $htmlLang = "en" )
+#if( $locale && $locale.language && $locale.language.trim() != "" )
+  #set( $htmlLang = $locale.language )
+#end
+<html lang="$htmlLang">
+----
+
+Remove the `http-equiv="Content-Language"` meta, or emit it with `$htmlLang`.
+Prefer removing it: modern HTML uses the `lang` attribute.
+
+*Acceptance:* every generated page starts with a non-empty `lang`, e.g. `<html lang="en">`.
+
+*Verify:*
+
+[source,bash]
+----
+grep -o '<html[^>]*>' target/staging/index.html
+grep -R 'Content-Language' target/staging --include='*.html'
+----
+
+=== P1-2. Repair the TOC markup and styling
+
+*Files:* `src/main/resources/META-INF/maven/site.vm:27`, `:166-170`; `src/main/resources/META-INF/maven/toc-macros.vm:12-17`; `src/main/resources/css/toc-styles.css`; `src/main/resources/js/toc-generator.js:39-41`
+
+Changes:
+
+. Remove the `<ul class="sidebar-nav">` wrapper in `site.vm:167` and let the macro's `<div class="toc-container">` sit directly inside the `<nav>`.
+. Add a second stylesheet link next to `site.vm:27` for `css/toc-styles.css` (decision D2 allows merging instead).
+. In `toc-generator.js`, when fewer than `minHeadings` headings exist, remove or hide the container instead of returning early and leaving an empty card.
+. Ensure `.toc-link.active` styling is present in the linked CSS.
+
+Target shape:
+
+[source,velocity]
+----
+<nav class="card sidebar-menu" aria-label="Table of contents">
+    #setupTableOfContents({'minHeadings': 2})
+</nav>
+----
+
+*Acceptance:* no `<ul><div>` in generated HTML; no empty “Table of Contents” card on `project-info.html`; active section is visibly highlighted in both themes.
+
+=== P1-3. Stable anchors and reduced motion
+
+*Files:* `src/main/resources/js/toc-generator.js:62-64`, `:172`; `src/main/resources/css/stylesheet.css:418-421`
+
+Changes:
+
+. Prefer an existing heading id or nested AsciiDoc anchor before generating one:
+
+[source,javascript]
+----
+const id = heading.id
+  || heading.querySelector('a[id]')?.id
+  || slugify(heading.textContent);
+----
+
+. Respect reduced motion:
+
+[source,javascript]
+----
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+heading.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+----
+
+. Add to `stylesheet.css`:
+
+[source,css]
+----
+html { scroll-padding-top: 5rem; }
+article h2, article h3, article h4 { scroll-margin-top: 5rem; }
+----
+
+*Acceptance:* TOC links resolve to AsciiDoc's existing anchors; clicking a TOC link under reduced-motion does not animate; the target heading is not hidden behind the sticky header.
+
+=== P1-4. CSS correctness
+
+*File:* `src/main/resources/css/stylesheet.css`
+
+Add near `:root`:
+
+[source,css]
+----
+html {
+  color-scheme: light dark;
+  scroll-padding-top: 5rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+.container-wide { max-width: min(1200px, 100% - 2rem); }
+----
+
+Replace `:369-377`, `:407-415`, `:935-943` hardcoded `rgba(17,24,39,.06)` table stripes with tokens, and add `[data-theme='dark']` counterparts alongside the existing `:root:not([data-theme='light'])` blocks at `:44-45`.
+
+*Acceptance:* at a 375 px viewport the text column is wider than 300 px; native scrollbars follow the selected theme; table stripes are readable in OS-dark + manual-light and OS-light + manual-dark.
+
+=== P1-5. Accessible theme toggle
+
+*Files:* `src/main/resources/META-INF/maven/site.vm:78-143`, `:205-215`
+
+* Add `aria-pressed="true|false"` and a `title` to `#theme-toggle`.
+* Initialise `aria-pressed` from the resolved `data-theme` in the head script.
+* Update `aria-pressed` in the click handler.
+* Add `:focus-visible` styling for the button and all interactive elements.
+
+*Acceptance:* the toggle announces its state to assistive technology and has a visible keyboard focus ring.
+
+=== P1-6. Escaping and obsolete markup
+
+*Files:* `src/main/resources/META-INF/maven/site.vm:19`, `:21-25`, `:148`, `:199-203`; `src/main/resources/META-INF/maven/site-macros.vm` OG/label sections
+
+* Escape Velocity output with `$esc.xml(...)` for `$title`, `$cleanDesc`, `$author`, `$item.name`, OG tags, and hardcoded UI labels.
+* Remove `X-UA-Compatible` at `site.vm:19`.
+* Remove the inline `style="padding: 1rem 0 2rem"` at `site.vm:148`; move it into CSS.
+* Keep the Doxia `bodyTable` style-stripping script at `:199-203`, but make sure the skin itself emits no inline style.
+
+*Acceptance:* a POM title containing `"` or `<` renders as text and does not break the document.
+
+== 6. Phase 2 — Reproducibility and release hygiene
+
+=== P2-1. Pin the skin version in all consumers
+
+There are 16 descriptors to update (verified by grep):
+
+* `maven-skin/src/site/site.xml`
+* `asciidoc/src/site/site.xml`, `asciidoc/asciidoc-core/src/site/site.xml`, `asciidoc/asciidoc-converters/src/site/site.xml`, `asciidoc/asciidoc-compiler/src/site/site.xml`, `asciidoc/asciidoc-preview/src/site/site.xml`, `asciidoc/asciidoc-docx/src/site/site.xml`
+* `imageio/src/site/site.xml`, `imageio/imageio-wmf/src/site/site.xml`, `imageio/imageio-emf/src/site/site.xml`, `imageio/imageio-svg/src/site/site.xml`
+* `office-stamper/src/site/site.xml`, `office-stamper/engine/src/site/site.xml`, `office-stamper/utils/src/site/site.xml`, `office-stamper/cli/src/site/site.xml`, `office-stamper/excel-context/src/site/site.xml`
+
+Add a literal `<version>1.0.13</version>` to each `<skin>` block after the skin release (decision D3).
+
+Also update the Javadoc CSS unpacks to the same version:
+
+* `office-stamper/pom.xml:95`
+* `asciidoc/pom.xml:136`
+* `imageio/pom.xml:210`
+
+*Acceptance:* no `<skin>` block without a `<version>`; all Javadoc unpacks use the same version; a fresh `mvn site` on a consumer renders the expected skin version.
+
+=== P2-2. Fix site names
+
+* `asciidoc/src/site/site.xml:3`: `maven-skin` → `Verron.pro AsciiDoc Tools` (or the project's short name).
+* `office-stamper/engine/src/site/site.xml:3` and the other office-stamper module descriptors: avoid `office-stamper` as the suffix when the page title already contains it; use the module name or remove `name`.
+
+*Acceptance:* page titles read naturally, e.g. `Engine – Office-stamper`, not `Office-stamper – office-stamper`.
+
+=== P2-3. Normalise Pages workflows
+
+* Remove `-Pmut` from `maven-skin/.github/workflows/pages.yml:33` and `imageio/.github/workflows/pages.yml:33` (no such profile in those builds).
+* For `office-stamper/.github/workflows/pages.yml:33`, either keep `-Pmut` deliberately and document that it applies to `engine`/`utils`, or drop it for consistency with `asciidoc`.
+* Keep the JDK 25 setup and `configure-pages` / `upload-pages-artifact` / `deploy-pages` steps unchanged.
+
+*Acceptance:* all four Pages workflows use the same documented Maven invocation, or the differences are explained in comments.
+
+=== P2-4. Skin publishing hygiene
+
+In `maven-skin/pom.xml`:
+
+* Bind `maven-source-plugin` (`:120-124`) to the `package` phase with goal `jar` or `jar-no-fork`.
+* Add `maven-javadoc-plugin` if Central still requires it for this artifact.
+* Add `<project.build.outputTimestamp>` for reproducible builds.
+* Add `issueManagement` and `ciManagement` so the generated project-info pages have real links.
+* Pin `versions` and `exec` plugin invocations in `.github/workflows/release.yml`.
+* Move the release tag push until after a successful deploy so a failed deploy never leaves an unreleased tag.
+
+In `maven-skin/src/main/resources/`:
+
+* Delete unused images: `images/external.png`, `images/newwindow.png`, `images/icon_*_sml.gif`. Retain `css/javadoc.css`: consumer Javadoc reports unpack it from the skin JAR.
+* Delete or fix the 27% dead CSS in `css/stylesheet.css` (blog leftovers, dead Coderay/Rouge block, duplicated token blocks).
+
+*Acceptance:* `mvn verify site site:stage` is green; the published JAR contains only assets referenced by the templates or consumed by generated Javadoc.
+
+*Status:* both bullets done.
+Images: `src/main/resources/images/` now holds only `logos/maven-feather.png`; `css/javadoc.css` and `css/toc-styles.css` still ship inside the JAR.
+CSS: `stylesheet.css` went from 22,154 to 16,440 bytes (298 lines deleted, 8 added) by removing every rule whose selector never appears in the four generated sites, the skin templates, or the skin JS:
+
+* Blog leftovers: `.hero-grid`, `.cards`, `.post-card`, `.post-meta`, `.btn`, `.btn-primary`, `.btn-ghost`, `.btn:hover`, `.tag`, plus the `.btn` / `.post-card` mentions in the print media query.
+* Rouge highlighter block (`.highlight`, `.highlight pre`, all `.highlight .xx` token rules) and the class-mode CodeRay block (`.source pre .xx`, ~20 token groups): all four builds set `<source-highlighter>coderay</source-highlighter>` with `<coderay-css>style</coderay-css>`, and no generated page contains `class="highlight"` outside the TOC example's own `highlight-box`.
+* Other dead selectors: `.diagram-title`, `.toc-list .toc-level-3`, `img.imageLink`.
+* Syntax tokens trimmed to the four the JXR rules actually use (`--hl-comment`, `--hl-keyword`, `--hl-const`, `--hl-str`) in all three declaration blocks.
+
+Kept deliberately:
+`[data-theme='dark']` and `@media (prefers-color-scheme: dark) :root:not([data-theme='light'])` still hold the same token set. CSS cannot share a declaration block between a media query and a plain selector, and both are live: the attribute block drives the explicit toggle, the media block drives a no-JS visit and a live OS theme change. Their comments mark them as a mirror pair.
+`--cc-accent` stays although `stylesheet.css` never reads it: it is a documented design token (see `blog/AGENTS.md`) mirrored in `javadoc.css` and available to consumer `<head>` overrides.
+
+Verification: `mvn -B -ntp clean install site site:stage` green with JDK 25; a script cross-checked all 62 remaining selectors against the 77 generated HTML pages of the four sites, with the only misses being JS-created (`diagram-*`, `toc-*`) and report-only (`jxr_*`, surefire, jacoco, `ico_*`) classes; browser checks in light and dark mode confirmed code blocks, tables, the TOC and the theme toggle render unchanged. Consumers still pin `1.0.13`, so shipping this needs a `1.0.14` skin release plus the pin bump.
+
+== 7. Phase 3 — Port blog features into the skin
+
+Do this after Phase 1 and after the 1.0.13 release are available.
+
+=== P3-1. SEO and social metadata
+
+Port from `blog/_includes/head/social.html` and `blog/_includes/head/structured-data.html` into `site-macros.vm:313-343`:
+
+* `twitter:card=summary_large_image` plus `twitter:image` using the existing logo/`og:image` resolution.
+* JSON-LD `WebSite` and `TechArticle` blocks. Reuse `canonical`, `$title`, `$cleanDesc`, and the logo.
+* Add `<meta name="theme-color">`, `og:locale`, and `<link rel="sitemap">`.
+* Fix canonical URLs so index pages point to the directory URL, not `$project.url/index.html` (`site-macros.vm:326-329`).
+* Allow per-page overrides through the existing `<body><head>` hook (`site.vm:42-44`) for `description` and `og:image`.
+
+*Acceptance:* generated pages have a non-empty `twitter:image`, valid JSON-LD, and a canonical URL matching the sitemap entry.
+
+*Status:* implemented in `site-macros.vm` (`openGraph`) and `site.vm`, committed in `5a559b4` (skin) and `1df24f6` (blog port where applicable).
+`twitter:card` is `summary_large_image`; `twitter:image`/`og:image` resolve from a `<head>` `#set( $ogImage )` override, `<custom><social><image>`, `<custom><logo>`, then the skin's `images/logos/maven-feather.png`.
+`description` resolves from `#set( $pageDescription )`, `<custom><social><description>`, then the project description; the `<meta name="description">` tag now renders *after* the head hook so overrides win.
+Canonical/`og:url` strip a trailing `index.html`, so the home page is `https://maven-skin.verron.pro/`, matching `sitemap.xml`; document pages keep their `.html` URL.
+Added `theme-color`, `og:locale`, `rel="sitemap"`, a WebSite JSON-LD block on every page and a TechArticle block on document pages. Titles are XML-escaped and quotes become `&quot;` so the blocks remain valid JSON.
+Verified on the skin: 39/39 JSON-LD blocks parse; all 20 canonical URLs are in `sitemap.xml`; every page has a non-empty `twitter:image`. Also verified by temporarily pinning `asciidoc` to `1.0.14-SNAPSHOT` (`mvn clean site`): canonical `/` and a real twitter:image; the temporary pin was reverted.
+The `<body><head>` override was proven with a temporary probe (`#set` inside the head hook reached both the meta tag and the macros); the probe and debug output were removed.
+
+=== P3-2. Conditional, pinned diagram assets
+
+Skin currently loads Mermaid + Pako unconditionally (`site-macros.vm:291-308`).
+Blog already vendors pinned copies (`blog/_layouts/default.html:13-14`); reuse that pattern.
+
+Plan:
+
+. Emit the diagram scripts only when the rendered body contains a diagram marker (`.language-mermaid`, `.language-plantuml`, `.kroki`, or an explicit `diagrams=true` flag).
+. Pin exact versions, not `mermaid@10`.
+. Add SRI hashes when using a CDN, or vendor the assets like the blog does.
+. Make the Kroki base URL configurable via `<custom><diagrams><krokiUrl>`.
+. Make Mermaid follow `data-theme` and re-render on theme toggle.
+
+*Acceptance:* pages without diagrams make no Mermaid/Pako requests; diagram pages still render; no console errors.
+
+*Status:* implemented in `site-macros.vm` (`diagramScripts`), `site.vm` and `diagrams.js`, committed in `5a559b4` (skin) and `1df24f6` (blog port where applicable).
+Default is now off: scripts load only when `$bodyContent` contains `language-mermaid`, `language-plantuml`, `language-kroki` or `data-diagram-type`, or when `<custom><diagrams><enabled>true` forces them; `enabled=false` still disables them.
+CDN URLs are pinned to cdnjs `mermaid/10.9.5` and `pako/2.1.0` with the exact sha512 SRI hashes from the cdnjs API. Overriding `mermaidUrl`/`pakoUrl` clears the default hash; `mermaidIntegrity`/`pakoIntegrity` set a replacement hash.
+`krokiUrl` is configurable and gets a trailing slash; `diagrams.js` reads `window.krokiBaseUrl` instead of hardcoding `https://kroki.io/`. Mermaid initialises from `data-theme`, stores the diagram source on each slot, and re-renders on the new `themechange` event dispatched by the theme toggle.
+Verified: plain pages emit zero CDN script tags; the forced flag emits both pinned URLs with SRI; a custom `krokiUrl` is normalised to `https://kroki.example.org/`; `node --check` passes. Probes and temporary site.xml changes were reverted.
+Caveat: Doxia's AsciiDoc renderer emits `[source,mermaid]` as `<div class="source"><pre class="prettyprint"><code>`, without a language class, so auto-detection cannot see it; sites with that markup must set `<diagrams><enabled>true` explicitly.
+
+=== P3-3. TOC anchor strategy from the blog
+
+Port the slug-based approach from `blog/_includes/sidebar/default.html:9-35` into `toc-generator.js`, combined with P1-3's "reuse existing id first" rule.
+
+*Acceptance:* TOC entries are readable slugs, not `heading-0`, and remain stable across rebuilds.
+
+*Status:* implemented in `toc-generator.js` and documented in `src/site/asciidoc/toc.adoc`, committed in `5a559b4` (skin) and `1df24f6` (blog port where applicable).
+Existing `id`s and AsciiDoc anchors are still reused first (P1-3). Headings without an id get a slug derived from their text (`Quick Start` → `quick-start`), with `-2`, `-3`, … added when the slug is already used anywhere in the document. Slugs are deterministic for unchanged heading text/order, so rebuilds are stable.
+Verified with a browser probe containing `Quick Start`, a duplicate `Quick Start`, `Install & Configure` and an explicit `id="custom-anchor"`: ids became `quick-start`, `quick-start-2`, `install-configure`, `custom-anchor`; `node --check` passes. The probe lived only in `target/site` and was removed.
+
+=== P3-4. Shared navigation, search, copy buttons
+
+* Add a skin-level `ecosystemMenu` macro injected into `mainMenu` (`site-macros.vm:142-155`) with links to Office-stamper, AsciiDoc, ImageIO, maven-skin docs, and `https://verron.pro/projects.html`.
+* Add an optional client-side search index (`search.json`) generated by the skin, mirroring the blog's `blog/search.json`; scope decision D4.
+* Add copy-to-clipboard buttons for `pre > code` blocks in the skin, then port the same CSS/JS to the blog.
+
+*Acceptance:* every Maven docs site has the same ecosystem menu; search returns results; copy buttons appear on code blocks and are keyboard accessible.
+
+*Status:* implemented, committed in `5a559b4` (skin) and `1df24f6` (blog port where applicable). D4 resolves to per-submodule search, which is what was built.
+`ecosystemMenu` is appended inside `mainMenu` and emits the same five links (Office-stamper, AsciiDoc, ImageIO, Maven Skin, all projects) on all 20 generated pages of each docs site.
+Search is opt-in with `<custom><search><enabled>true`; it adds a labelled search box and `js/search.js`, which reads a blog-style `search.json` when present and otherwise builds the index from this site's `sitemap.xml` + page titles/headings (one index per submodule, cached after first use, 10-result limit, Escape clears). Verified in the browser with the flag temporarily enabled: typing `Getting Started` returned the `getting-started.html` result; the flag was then reverted, so no search card ships by default.
+`js/code-copy.js` adds a native `<button aria-label="Copy code to clipboard">` to each `pre > code`, with clipboard API plus `execCommand` fallback and `Copied` feedback; verified in the browser (including the fallback path). The same script and CSS were ported to `blog/assets/js/code-copy.js`, `blog/assets/css/stylesheet.css` and `blog/_layouts/default.html`; `bundle exec jekyll build` succeeded and the built page includes the script.
+
+=== P3-5. Shared design tokens
+
+The `--cc-*` tokens are duplicated four times across `maven-skin/src/main/resources/css/stylesheet.css`, `maven-skin/src/main/resources/css/javadoc.css`, and `blog/assets/css/stylesheet.css`.
+
+Plan:
+
+. Make `maven-skin` the single source of truth for tokens and shared table/diagram/code rules.
+. Have the blog consume them via the existing Maven wrapper (`blog/pom.xml`) using `maven-dependency-plugin:unpack`, writing into `blog/assets/css/generated/`, then `@import` from its stylesheet.
+. Remove the hand-copied token block from `blog/assets/css/stylesheet.css`.
+
+*Acceptance:* changing a token in `maven-skin` changes both surfaces after the blog's Maven build; visual regression is limited to intended colour changes.
+
+*Status:* tokens only implemented, committed in `5a559b4` (skin) and `1df24f6` (blog port where applicable). `maven-skin/src/main/resources/css/tokens.css` is now the single source for the token set (the skin's `stylesheet.css` starts with `@import url("tokens.css")`); it holds the union of the skin and blog tokens, including the blog's Rouge and table/diagram tokens, so removing the hand copies changes no colours.
+`blog/pom.xml` unpacks `css/tokens.css` from `pro.verron:maven-skin:${maven-skin.version}` into `assets/css/generated/` during `generate-resources` (the plugin has no `stripComponents`, so the file lands at `generated/css/tokens.css`); `blog/assets/css/stylesheet.css` now starts with `@import url("generated/css/tokens.css")`, and `/assets/css/generated/` is gitignored. The blog version property is `1.0.14-SNAPSHOT` locally and must be bumped with the skin release.
+Verified: skin `mvn clean install site site:stage` green, `tokens.css` copied into the generated site and JAR, computed body colours unchanged; blog `mvn compile` green (dependency unpack + Jekyll), no undeclared `var(--…)` in the blog CSS, computed light/dark colours unchanged, and a post with five code blocks shows five copy buttons with no failed resources.
+Shared table/diagram/code rule bodies remain duplicated in the two stylesheets; only the token set was centralised here, matching the acceptance criterion.
+
+== 8. Phase 4 — Port skin features back to the blog
+
+=== P4-1. Fix the blog TOC front-matter contract
+
+*File:* `blog/_includes/sidebar/default.html:2`
+
+[source,liquid]
+----
+{% if page.toc or page.aside.toc %}
+----
+
+This immediately restores the TOC on the 26 posts that use `toc: true`.
+
+*Acceptance:* a built post with `toc: true` contains `On this page` and a populated `#generated-toc`.
+
+=== P4-2. Theme toggle and theme tokens
+
+Port the skin's persisted light/dark toggle (`site.vm:13-18`, `:78-143`, `:205-215`) to `blog/_layouts/default.html`, and restore `[data-theme='light']` / `[data-theme='dark']` branches in `blog/assets/css/stylesheet.css`.
+
+*Acceptance:* the blog honours the same `localStorage.theme` key; toggling updates the page without a reload; no flash of the wrong theme.
+
+=== P4-3. Publish hygiene
+
+*File:* `blog/_config.yml:13-23`
+
+Add to `exclude`:
+
+[source,yaml]
+----
+  - target
+  - Gemfile
+  - Gemfile.lock
+  - LICENSE
+----
+
+Consider excluding `blog` from the root reactor's `site` goal so `blog/target/site` is never generated in the first place.
+
+*Acceptance:* `_site/target/`, `_site/Gemfile`, `_site/Gemfile.lock`, and `_site/LICENSE` are absent after `bundle exec jekyll build`.
+
+=== P4-4. Analytics privacy decision
+
+Before D1, the blog injected GA4 and Ahrefs unconditionally (`blog/_layouts/default.html:16-29`); the skin had opt-in macros (`site-macros.vm:246-283`).
+
+Decision D1 is required:
+
+. Recommended: add a small consent banner and load both scripts only after consent; expose the same setting in the skin.
+. Alternative: remove Ahrefs and keep only GA4 with consent.
+. Minimal: leave as-is and document it in the privacy page.
+
+*Acceptance:* matches D1; no third-party analytics request before consent if D1.1 or D1.2 is chosen.
+
+*Status:* D1.1 selected on 2026-12-10. `maven-skin` now owns `js/analytics-consent.js` and `css/analytics-consent.css`; `#analyticsConsent()` emits a hidden data container, a footer trigger, and the shared script only when a GA4 id or Ahrefs key is configured. The blog unpacks the same two files via `maven-dependency-plugin` and supplies its existing ids. Provider scripts are injected only after Accept all or a saved preference; Essential only injects nothing, and disabling both removes the injected provider tags.
+Verified: skin `mvn clean install site site:stage` green; an isolated skin smoke site with analytics configured contains the container, trigger and local script but no provider URL; blog `mvn compile` green; browser checks on the blog and skin smoke site reported zero provider resources before consent, both provider scripts after Accept all, persistence after reload, and no script tags after disabling both. P4-1–P4-3 are committed as `2ffefaa`.
+
+== 9. Phase 5 — Documentation and final verification
+
+=== P5-1. Rewrite stale skin docs
+
+* `README.adoc:37` pins `1.0.9`; update to the released version.
+* `src/site/asciidoc/installation.adoc:66` uses `1.0`, `:108` uses reporting-exec `2.0.0`, `:182` mentions unreal `1.1`; fix.
+* `src/site/asciidoc/getting-started.adoc:37,114,139,144,163`; fix wrong examples and broken anchors.
+* `src/site/asciidoc/best-practices.adoc:28,115-122`; remove claims not implemented by the skin.
+* `src/site/asciidoc/toc.adoc:18,51-52,476-500,528-565,558-565`; remove IE 11 / WCAG AA / minification claims and document the real options.
+* `src/site/asciidoc/github-pages.adoc:37,64,116`; fix action versions and CNAME guidance.
+* `AGENTS.md:13,20-34`; describe a resource-only skin (no Java sources, no JUnit, no `module-info.java`).
+
+=== P5-2. Final verification matrix
+
+Run for `maven-skin`, then after release for each of the four consumers:
+
+[source,bash]
+----
+export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-25.0.3.9-hotspot"
+export PATH="$JAVA_HOME/bin:$PATH"
+
+cd /d/verron.pro/maven-skin && mvn -B -ntp clean install site site:stage
+cd /d/verron.pro/asciidoc && mvn -B -ntp clean verify site site:stage
+cd /d/verron.pro/imageio && mvn -B -ntp clean verify site site:stage
+cd /d/verron.pro/office-stamper && mvn -B -ntp clean verify site site:stage
+cd /d/verron.pro/blog && bundle exec jekyll build
+----
+
+Checks:
+
+* No `<html lang="">` in `target/staging/**/*.html`.
+* No `<ul><div class="toc-container">`.
+* Every `<skin>` block has a version.
+* No request for Mermaid/Pako on a page without diagrams.
+* Canonical URL equals the sitemap `<loc>` for the home page.
+* JSON-LD parses (e.g. Google Rich Results Test or a local JSON parser).
+* Lighthouse accessibility ≥ 95 on one docs page and one blog post.
+* All links in `office-stamper/README.adoc:121,129` resolve, or are corrected.
+
+=== P5-3. Commit and merge order (later, not now)
+
+. Commit Phase 0-2 in `maven-skin` on its own branch; open PR; merge with a merge commit.
+. Run the existing `maven-skin/.github/workflows/release.yml` to publish `1.0.13`.
+. Commit the version pins and site-name fixes in each consumer submodule; merge and let Pages redeploy.
+. Commit the blog changes; merge and let `jekyll.yml` redeploy.
+. Only then commit the superproject submodule-pointer bumps in `d:/verron.pro`.
+. Verify all five public URLs.
+
+== 10. Phase 6 — Search-engine publication and monitoring
+
+=== P6-1. Publish every change with IndexNow
+
+All five sites already serve a sitemap. Verified 2026-12-10:
+
+[cols="1,2,2,2"]
+|===
+| Site | Key file at site root | Sitemap | Pages workflow
+
+| Blog
+| `blog/<indexnow-key>.txt`
+| `https://verron.pro/sitemap.xml`
+| `blog/.github/workflows/jekyll.yml`
+
+| Office-stamper docs
+| `office-stamper/src/site/resources/<indexnow-key>.txt`
+| `https://office-stamper.verron.pro/sitemap.xml`
+| `office-stamper/.github/workflows/pages.yml`
+
+| AsciiDoc docs
+| `asciidoc/src/site/resources/<indexnow-key>.txt`
+| `https://asciidoc.verron.pro/sitemap.xml`
+| `asciidoc/.github/workflows/pages.yml`
+
+| ImageIO docs
+| `imageio/src/site/resources/<indexnow-key>.txt`
+| `https://imageio.verron.pro/sitemap.xml`
+| `imageio/.github/workflows/pages.yml`
+
+| Skin docs
+| `maven-skin/src/site/resources/<indexnow-key>.txt`
+| `https://maven-skin.verron.pro/sitemap.xml`
+| `maven-skin/.github/workflows/pages.yml`
+|===
+
+Use one key per host, generated with `python -c "import secrets; print(secrets.token_hex(16))"`.
+The key must be 8-128 hexadecimal characters. It is public by design, not a secret: commit the
+key file and pass the key as a workflow input. Do not store it in Actions secrets.
+
+The key file must be UTF-8 and contain only the key. The Maven site plugin copies
+`src/site/resources/` to the deployed root; Jekyll copies the file from `blog/` unchanged.
+The file must remain published because IndexNow re-checks it.
+
+Add a reusable workflow at `maven-skin/.github/workflows/indexnow.yml` and land it on `main`
+before adding callers. Each Pages workflow gets a post-deploy job:
+
+[source,yaml]
+----
+  indexnow:
+    needs: deploy
+    if: github.ref == 'refs/heads/main'
+    uses: verronpro/maven-skin/.github/workflows/indexnow.yml@main
+    with:
+      host: office-stamper.verron.pro
+      key: <indexnow-key>
+      sitemap: https://office-stamper.verron.pro/sitemap.xml
+----
+
+The reusable workflow must:
+
+. Wait for the live key file and sitemap to return HTTP 200, with a bounded retry loop.
+. Parse `<loc>` values from the sitemap, keep only URLs on the requested host, deduplicate,
+  and cap the batch at 10,000 URLs.
+. POST JSON to `https://api.indexnow.org/indexnow` with `host`, `key`, `keyLocation`, and `urlList`.
+. Treat HTTP 200 and 202 as success; retry 429 and 5xx with backoff; fail the post-deploy job
+  on permanent errors without affecting the completed Pages deployment.
+. For the blog's daily scheduled rebuild, compare the new sitemap with the live sitemap and
+  skip submission when the URL set is unchanged.
+
+*Acceptance:* all five hosts serve their key file; a manual workflow run returns HTTP 200 or 202;
+pull requests never submit URLs; rotating a key is a reviewed two-file change (key file plus
+workflow input) followed by a deploy.
+
+=== P6-2. Ahrefs Site Audit for all five hosts
+
+Ahrefs supports four ownership-verification methods: Google Search Console import, DNS TXT
+record, HTML file, and HTML meta tag. Use GSC import where the existing property exactly matches
+the Ahrefs project host and mode; otherwise use the HTML file method. The verification file or
+tag must stay live because Ahrefs re-checks ownership before crawls.
+
+Create five Ahrefs projects in *Domain* mode, not *Subdomains* mode, so one project does not
+absorb the others:
+
+* `https://verron.pro/` — keep the existing blog project if it is already verified.
+* `https://office-stamper.verron.pro/`
+* `https://asciidoc.verron.pro/`
+* `https://imageio.verron.pro/`
+* `https://maven-skin.verron.pro/`
+
+For each docs host:
+
+. In Ahrefs, open *Project settings → Ownership verification* and choose *HTML file*.
+. Add the downloaded `ahrefs_<token>.html` file to that site's `src/site/resources/` directory.
+. Commit, deploy, and confirm `https://<host>/ahrefs_<token>.html` returns HTTP 200 with the
+   exact Ahrefs content. Do not delete or rename the file.
+. Set Site Audit schedule to monthly for the first baseline, then weekly once the issue backlog
+   is stable. Keep the blog on its existing schedule.
+. Set URL sources to the home page and `https://<host>/sitemap.xml`; disable JavaScript rendering
+   because these are static sites; leave the crawl limit well above the current 17-21 URLs
+   (5,000 is sufficient).
+. Start the first crawl, record the health score and top issues, and keep the report linked here.
+
+Before the first crawl, add `robots.txt` with the sitemap directive to the three docs sites that
+currently return 404 (`asciidoc`, `imageio`, `maven-skin`). `office-stamper` and the blog already
+publish one.
+
+Manual step: the agent cannot sign in to Ahrefs. Joseph must create the five projects and either
+connect GSC or provide the five HTML verification files. Once the files are provided, the agent
+can add them to the repositories, deploy, verify the public URLs, and finish the setup.
+
+*Acceptance:* five Ahrefs projects show *Verified*; each first crawl discovers the sitemap and
+returns no robots block; all five sites have a recorded baseline health score and an active
+audit schedule.
+
+== 11. Decision points
+
+[cols="1,3,3"]
+|===
+| ID | Decision | Recommendation
+
+| D1
+| Analytics: consent UI, removal, or status quo?
+| Consent UI shared by blog and skin.
+
+| D2
+| Link `toc-styles.css` or merge it into `stylesheet.css`?
+| Merge into `stylesheet.css` to keep one request; delete the separate file.
+
+| D3
+| Literal version in each `site.xml`, or `${maven-skin.version}` per submodule POM?
+| Literal `1.0.13` for guaranteed site-plugin behaviour; revisit centralisation later.
+
+| D4
+| Docs search scope: per submodule or whole docs domain?
+| Per submodule first; add cross-project search only if the ecosystem menu proves insufficient.
+
+| D5
+| IndexNow key scope: one key per host or one shared key?
+| One key per host, so revocation and key rotation stay per-site.
+
+| D6
+| Ahrefs verification: GSC import or HTML files?
+| GSC import where the project mode matches; HTML file for the four docs hosts.
+|===
+
+== 12. Definition of done
+
+* [ ] Skin builds its own templates locally (`P0-2`).
+* [ ] P1-1 through P1-6 implemented and verified in generated HTML.
+* [ ] `maven-skin` 1.0.13 released.
+* [ ] All 16 `<skin>` blocks pinned; all Javadoc unpacks aligned.
+* [ ] All four Pages workflows green with a consistent Maven invocation.
+* [ ] Blog TOC restored on all 26 posts.
+* [ ] SEO/social metadata ported into the skin.
+* [ ] Diagram assets conditional and pinned on both surfaces.
+* [ ] Shared navigation and design tokens in place.
+* [ ] Stale documentation corrected.
+* [ ] All five public sites verified.
+* [ ] IndexNow key files live on all five hosts; post-deploy submissions return HTTP 200 or 202.
+* [ ] Ahrefs Site Audit projects verified for all five hosts; first crawls complete with a baseline.
+* [ ] Sitemap and `robots.txt` directives verified on all five hosts.
+* [ ] This planning file still untracked unless Joseph explicitly asks to commit it.
