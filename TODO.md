@@ -87,8 +87,8 @@ handoff. Recovered 2026-12-12 from the 2026-11-29–12-06 `D:\mail` session.
 - [x] **asciidoc docx4j 11/17 provider split:** already implemented under ADR 002 (accepted
       2026-11-27): converter sources live in `asciidoc-docx-sources` and are compiled into
       `asciidoc-docx` (docx4j 11) and `asciidoc-docx17` (docx4j 17). `asciidoc#13` (raw 11→17 pin
-      bump) was closed because this split is the correct design; the remaining dependency work is
-      the docx4j17 version bump to 17.3.8.
+      bump) was closed because this split is the correct design; the docx4j17 bump to 17.3.8
+      shipped in PR #39 (merged 2026-12-12, merge commit `6162a6a`, both CI legs green).
 - [x] **imageio engine 4.0 bump:** `imageio#24` (3.6→3.9) closed as obsolete; replaced by PR
       `imageio#35` bumping engine 3.6→4.0. Required real test-source migration: add
       `officestamper-docx4j11` provider, `docxPackageStamper`→`docxStamper`, wrap/unwrap via
