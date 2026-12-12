@@ -67,14 +67,14 @@ only actionable items are listed here.
       opened mid-session); 39 merged (33 via GitHub merge commits, 6 via signed local merges to
       bypass the OAuth `workflow`-scope limit),
       2 onboarding PRs handled (attribution merged, superproject closed), and 4 majors/stale PRs
-      decided. `asciidoc#13` closed → provider-split task below; `imageio#24` closed → replaced by
-      engine 4.0 PR `imageio#35`; `blog#37` security fix merged with regenerated lockfile; `blog#25`
-      Ruby 4 analysed → close (infeasible on Jekyll 3; see Ruby 4 note below).
-- [ ] **asciidoc docx4j 11/17 provider split:** `asciidoc#13` (raw 11→17 pin bump) was closed because
-      17.x removes the `org.docx4j.openxml_objects` module required by `asciidoc-docx/module-info.java`.
-      Implement the split the same way office-stamper did: a docx4j-free core plus separate
-      `asciidoc-docx11` / `asciidoc-docx17` provider modules, so both docx4j lines are supported and
-      future asciidoc providers can target other office formats (a desired feature, not just a bump).
+      decided. `asciidoc#13` closed → split already implemented under ADR 002 (see below); `imageio#24`
+      closed → replaced by engine 4.0 PR `imageio#35`; `blog#37` security fix merged with regenerated
+      lockfile; `blog#25` Ruby 4 analysed → close (infeasible on Jekyll 3; see Ruby 4 note below).
+- [x] **asciidoc docx4j 11/17 provider split:** already implemented under ADR 002 (accepted
+      2026-11-27): converter sources live in `asciidoc-docx-sources` and are compiled into
+      `asciidoc-docx` (docx4j 11) and `asciidoc-docx17` (docx4j 17). `asciidoc#13` (raw 11→17 pin
+      bump) was closed because this split is the correct design; the remaining dependency work is
+      the docx4j17 version bump to 17.3.8.
 - [x] **imageio engine 4.0 bump:** `imageio#24` (3.6→3.9) closed as obsolete; replaced by PR
       `imageio#35` bumping engine 3.6→4.0. Required real test-source migration: add
       `officestamper-docx4j11` provider, `docxPackageStamper`→`docxStamper`, wrap/unwrap via
