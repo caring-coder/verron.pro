@@ -1,6 +1,6 @@
 # TODO — verron.pro superproject
 
-Status: 2026-12-10. This is the single intake point for open work across the six repositories.
+Status: 2026-12-12. This is the single intake point for open work across the seven repositories.
 Sources: `IMPROVEMENT-PLAN.adoc` (closed implementation plan), `blog/todo.md`,
 `blog/repo-source-analysis.md`, the retired `blog/action-plan.md` and
 `blog/backfill-plan-2026.md`, and the session memories. Closed history stays in those documents;
@@ -57,6 +57,20 @@ only actionable items are listed here.
 - [ ] **Capability map:** execute `blog/todo.md` §3 items 3.1–3.12, publish `capabilities.md`, add it
       to `llms.txt`, add inbound links from `about.md`/`/career/`, and add `knowsAbout` references.
       Deferred endpoints `skills.json`/`projects.json` (§4.1) stay deferred unless requested.
+
+## Vermail (`mail` submodule)
+
+`mail/docs/discussions/open-questions.md` is the authoritative backlog; `next-steps.md` is the
+handoff. Recovered 2026-12-12 from the 2026-11-29–12-06 `D:\mail` session.
+
+- [ ] **Persist split/merge overrides.** `ConversationOverrides` is in-memory only; store local,
+  reversible pins beside (never inside) the mail store and load them at derivation time.
+- [ ] **Add split/merge override UI** after persistence; feed decisions through
+  `ConversationPreviewModel`.
+- [ ] **Probe `X-GM-THRID` precedence** on Gmail and record the ruling; the provider-thread-id rule
+  stays tagged until then.
+- [ ] **Build the richer conversation view**: thread structure, participant state, audience
+  dividers, quote collapse and forward cards.
 
 ## Release and dependency work
 
