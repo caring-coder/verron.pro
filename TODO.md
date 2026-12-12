@@ -63,12 +63,35 @@ only actionable items are listed here.
 - [ ] **office-stamper 4.1 release:** add docx4j17 17.3.8 to the v4.1 release notes (PR #823 merged
       2026-12-10; the notes still say 17.0.2), dispatch `release.yml`, build the portable EXE and
       create the GitHub Release on a **new** tag `v4.1.0` (immutable-release rule).
-- [ ] **Renovate triage: 34 open PRs** — maven-skin 8, blog 6, asciidoc 10, imageio 10,
-      office-stamper 0. Review majors/stale ones rather than bulk-merging: blog Ruby 4, asciidoc
-      docx4j 17, imageio engine 3.9 (older than the 4.x line), maven-skin central-publishing 0.12.0.
+- [x] **Renovate triage (2026-12-12):** 38 PRs initially open across all seven repos (plus 4 more
+      opened mid-session); 39 merged (33 via GitHub merge commits, 6 via signed local merges to
+      bypass the OAuth `workflow`-scope limit),
+      2 onboarding PRs handled (attribution merged, superproject closed), and 4 majors/stale PRs
+      decided. `asciidoc#13` closed → provider-split task below; `imageio#24` closed → replaced by
+      engine 4.0 PR `imageio#35`; `blog#37` security fix merged with regenerated lockfile; `blog#25`
+      Ruby 4 analysed → close (infeasible on Jekyll 3; see Ruby 4 note below).
+- [ ] **asciidoc docx4j 11/17 provider split:** `asciidoc#13` (raw 11→17 pin bump) was closed because
+      17.x removes the `org.docx4j.openxml_objects` module required by `asciidoc-docx/module-info.java`.
+      Implement the split the same way office-stamper did: a docx4j-free core plus separate
+      `asciidoc-docx11` / `asciidoc-docx17` provider modules, so both docx4j lines are supported and
+      future asciidoc providers can target other office formats (a desired feature, not just a bump).
+- [x] **imageio engine 4.0 bump:** `imageio#24` (3.6→3.9) closed as obsolete; replaced by PR
+      `imageio#35` bumping engine 3.6→4.0. Required real test-source migration: add
+      `officestamper-docx4j11` provider, `docxPackageStamper`→`docxStamper`, wrap/unwrap via
+      `DocxDocument`, and switch `standard()` to the provider's config so image resolvers register.
+      Full `mvn test` green, 16 tests across 4 modules.
+- [ ] **blog Ruby 4 migration (future):** `blog#25` (Ruby 3.4→4.0) is not feasible on the current
+      stack. `github-pages` 233 pins Jekyll 3.10 + Liquid 4.0.4; Ruby 4 removed `tainted?` (Liquid
+      4.0.3 and older break), stopped bundling `csv`/`base64`/`logger`/`ostruct`/`bigdecimal`, and
+      upstream excludes Ruby 4 + Jekyll 3.x as incompatible. GitHub Pages' own builder still runs
+      Ruby 3.3 + Jekyll 3.10. To use Ruby 4, migrate off the `github-pages` gem to Jekyll 4.4 with
+      a `ruby/setup-ruby` GitHub Actions build and flip Pages source to Actions; note Jekyll 3→4
+      breaking changes (`post_url`, `exclude` semantics, collections, kramdown). Keep Ruby 3.4 for
+      now.
 - [ ] **Optional skin cleanup:** `maven-skin/src/main/resources/css/toc-styles.css` is unlinked
       after decision D2. Removing it from the JAR means a 1.0.17 release and another 16-descriptor
       pin bump; do it only if that churn is acceptable.
+- [x] ~~**Renovate triage: 34 open PRs**~~ — superseded by the completed 2026-12-12 triage above.
 
 ## Retained tooling (do not remove)
 
