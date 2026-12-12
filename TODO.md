@@ -74,9 +74,10 @@ handoff. Recovered 2026-12-12 from the 2026-11-29–12-06 `D:\mail` session.
 
 ## Release and dependency work
 
-- [ ] **office-stamper 4.1 release:** add docx4j17 17.3.8 to the v4.1 release notes (PR #823 merged
-      2026-12-10; the notes still say 17.0.2), dispatch `release.yml`, build the portable EXE and
-      create the GitHub Release on a **new** tag `v4.1.0` (immutable-release rule).
+- [ ] **office-stamper 4.1 release — deferred 2026-12-12 until more features land.** When it is
+      picked up: add docx4j17 17.3.8 to the v4.1 release notes (PR #823 merged 2026-12-10; the notes
+      still say 17.0.2), dispatch `release.yml`, build the portable EXE and create the GitHub Release
+      on a **new** tag `v4.1.0` (immutable-release rule).
 - [x] **Renovate triage (2026-12-12):** 38 PRs initially open across all seven repos (plus 4 more
       opened mid-session); 39 merged (33 via GitHub merge commits, 6 via signed local merges to
       bypass the OAuth `workflow`-scope limit),
