@@ -15,6 +15,7 @@
 
     <modules>
         <module>asciidoc</module>
+        <module>attribution-maven-plugin</module>
         <module>blog</module>
         <module>imageio</module>
         <module>maven-skin</module>

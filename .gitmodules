@@ -23,3 +23,7 @@
     url = git@github.com:/verronpro/blog.git
     branch = main
 
+[submodule "attribution-maven-plugin"]
+	path = attribution-maven-plugin
+	url = git@github.com:verronpro/attribution-maven-plugin.git
+	branch = main
