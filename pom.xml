@@ -18,6 +18,7 @@
         <module>attribution-maven-plugin</module>
         <module>blog</module>
         <module>imageio</module>
+        <module>mail</module>
         <module>maven-skin</module>
         <module>office-stamper</module>
     </modules>

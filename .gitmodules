@@ -27,3 +27,8 @@
 	path = attribution-maven-plugin
 	url = git@github.com:verronpro/attribution-maven-plugin.git
 	branch = main
+
+[submodule "mail"]
+	path = mail
+	url = git@github.com:verronpro/mail.git
+	branch = main
