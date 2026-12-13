@@ -15,14 +15,21 @@ only actionable items are listed here.
   done (`robots.txt` + sitemaps live on all five hosts). Once files are supplied, the agent adds
   them, deploys and verifies HTTP 200. Record baseline health scores and set monthly-first,
   weekly-later schedules. Source: `IMPROVEMENT-PLAN.adoc` P6-2.
-- [ ] **Fix the future-dated Vermail post.** `_posts/2026-12-14-deriving-conversations-from-broken-chains.md`
-  has `date: 2026-12-14 09:00:00`; Jekyll 3 skips zone-less datetimes and future dates. Choose a
-  past `YYYY-MM-DD` date and fix the front matter.
-- [ ] **Answer the "Questions for Joseph" sections** in the 10 queued `_drafts/` posts (8 files
-  still contain the heading). Delete each section before publishing.
-- [ ] **Decide standing authorization for Ember/jing-joes posts.** The existing Emberzi posts are
-  public, but the skill policy requires explicit per-post authorization; record a standing decision
-  or keep holding the four Ember drafts.
+- [ ] **Publish the Vermail post tomorrow (2026-12-14).** Joseph wants the publication date to stay
+  Dec 14. The front matter is now a plain `YYYY-MM-DD` date and the filename is corrected; the file
+  is left uncommitted in `_posts/` for tomorrow's workflow run. Commit and push on Dec 14.
+- [x] **Draft review completed 2026-12-13.** Joseph answered every question in the eight surviving
+  question-bearing drafts. The two stale June drafts were retired (deleted, uncommitted). Answers
+  were applied in place and each "Questions for Joseph" section removed. Schedule: purchase Dec 28,
+  installable texts before it, share cards after the Dec 7 mosaic post, Surefire Dec 21, GC sleep
+  as Dec 21 backup, Vermail after the Dec 14 threading post; coverage gate and docs-build stay in the
+  pool. Key content decisions: refund-uninstall got its own section; the share-card post names the
+  rejected options and carries a short `shareImage.ts` excerpt with rounded jank figures; the texts
+  post now leads with content-derived versioning and states the id/version rules precisely; the GC
+  post drops the nonexistent prequel and ends with the real pool-clearing fix.
+- [x] **Standing authorization decided 2026-12-13:** Ember字 posts are authorised for publication
+  without per-post approval. Jing Joes partnership posts still require explicit authorisation. Both
+  rules are recorded in the `blog-weekly-update` skill policy.
 - [ ] **Supply CTO-scale facts** (line management above 8–10, P&L/budget/hiring authority, security
   certification or incident outcome, third-party references, and whether to state executive intent)
   for capability-map items 3.6 and 3.12 in `blog/todo.md`.
@@ -49,14 +56,18 @@ only actionable items are listed here.
 - [ ] **Measurement rhythm:** a simple rank/impressions/clicks dashboard (Ahrefs can supply this),
       a weekly 30-minute maintenance slot, and Search Console verification of traffic between
       `verron.pro` and `office-stamper.verron.pro`.
-- [ ] **Fix the stale skill policy:** `~/.codebuddy/skills/blog-weekly-update/references/policies.md`
-      still says "never name the employer" and forbids EDF/TotalEnergies. Joseph decided on
-      2026-12-08 that employer names are public; update the reference before using the skill again.
+- [x] **Fixed the stale skill policy (2026-12-13):** `policies.md` now records that employer names
+      are public since 2026-12-08 and that Ember字 is standing-authorised.
 - [ ] **Refresh `blog/todo.md` §2:** 10 drafts, not 11; the Dec 7/14/21/28 slots have passed. Keep
       this root file as the intake point.
 - [ ] **Capability map:** execute `blog/todo.md` §3 items 3.1–3.12, publish `capabilities.md`, add it
       to `llms.txt`, add inbound links from `about.md`/`/career/`, and add `knowsAbout` references.
       Deferred endpoints `skills.json`/`projects.json` (§4.1) stay deferred unless requested.
+
+- [ ] **Explore a traceable Maven skill.** Joseph is open to it after the docs-build article; the
+      skill would record the Maven site/javadoc failure modes (reportSet union merge, module path
+      for test-javadoc, CodeRay `<asciidoc>` wrapper) with the exact commits so they can be looked
+      up again. Scope and format not yet decided.
 
 ## Vermail (`mail` submodule)
 
