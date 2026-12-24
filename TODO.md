@@ -340,29 +340,34 @@ handoff. Recovered 2026-12-12 from the 2026-11-29–12-06 `D:\mail` session.
       a `ruby/setup-ruby` GitHub Actions build and flip Pages source to Actions; note Jekyll 3→4
       breaking changes (`post_url`, `exclude` semantics, collections, kramdown). Keep Ruby 3.4 for
       now.
-- [ ] **maven-skin 1.0.17 release BLOCKED at Maven Central (2026-12-24).** The code is committed
-      and pushed to `maven-skin` main at release commit `e492851` (version `1.0.17`, no tag
-      `v1.0.17` pushed, no next-SNAPSHOT bump). The release workflow's Central deployment
-      `5a3264c7-81d9-43e6-a773-2a81fd2a9a54` is stuck in `PUBLISHING` (uploaded 08:25:48Z); Central
-      warns *"Your organization Verron has exceeded its monthly Release Count publishing limit.
-      Publishing is blocked until your usage resets on January 1, 2027."* (Maven Central Publishing
-      Limits took effect 2026-10-01; December counted office-stamper 4.0 + maven-skin 1.0.13–1.0.16
-      + attribution-maven-plugin 1.0.0 = 6 releases.) A retry before the block lifts fails with
-      "currently being published in another deployment". To unblock: (a) email
-      `central-support@sonatype.com` from the registered publisher address requesting a
-      higher release-count limit/exemption for org Verron (`pro.verron`, `pro.verron.maven`), or
-      (b) wait for the 2027-01-01 reset. After the block lifts: drop the stuck deployment via
-      `DELETE /api/v1/publisher/deployment/5a3264c7-...` if still in `PUBLISHING`, re-dispatch
-      `release.yml` on `maven-skin` main (idempotent: it will tag `v1.0.17`, deploy, push the tag
-      and bump to `1.0.18-SNAPSHOT`), then bump and push the staged consumer pins and merge
-      office-stamper PR #843. Debug workflow was removed and main force-pushed back to `e492851`.
+- [x] **maven-skin 1.0.17 released 2026-12-24.** Release commit `e492851` (from the release
+      workflow) is tagged `v1.0.17` and pushed; signed `bb5926e` bumped main to
+      `1.0.18-SNAPSHOT`. Release friction: the workflow's publish run timed out after 30 min while
+      Central kept deployment `5a3264c7-81d9-43e6-a773-2a81fd2a9a54` in `PUBLISHING` (~45 min) with
+      the warning *"Your organization Verron has exceeded its monthly Release Count publishing
+      limit. Publishing is blocked until your usage resets on January 1, 2027."* (Maven Central
+      Publishing Limits, in effect since 2026-10-01; December counted 6 releases: office-stamper 4.0,
+      maven-skin 1.0.13–1.0.16, attribution-maven-plugin 1.0.0.) The deployment still published at
+      ~09:08Z (`repo1` jar/pom/asc HTTP 200; `maven-metadata.xml` latest/release 1.0.17). Gotchas
+      learned: the status API is `POST /api/v1/publisher/status?id=` (a GET returns HTTP 500
+      "Internal Server Error" even for already-published deployments); use
+      `GET /api/v1/publisher/deployments` to inspect states; when the workflow fails after commit,
+      no tag or next-SNAPSHOT bump is pushed, so finish with
+      `git tag -a v1.0.17 -m "Release v1.0.17" e492851 && git push origin v1.0.17`, then
+      `mvn org.codehaus.mojo:versions-maven-plugin:2.25.1:set -DnextSnapshot=true
+      -DnextSnapshotIndexToIncrement=3 -DgenerateBackupPoms=false` + signed
+      `chore: bump to 1.0.18-SNAPSHOT`. Org Verron is over the monthly release-count limit: keep
+      new releases minimal until the 2027-01-01 reset (or request an exemption at
+      `central-support@sonatype.com`).
 - [x] **Optional skin cleanup:** *(Done 2026-12-24 in the 1.0.17 line.)*
       `maven-skin/src/main/resources/css/toc-styles.css` is deleted from the jar; all
       references (`toc.adoc`, `toc-example.html`) point at `stylesheet.css` and the bundle-size
-      row is removed. Consumer pins are staged for 1.0.17 (office-stamper 6 descriptors on
-      `docs/site-landing-pages` = PR #843; asciidoc 7 and imageio 5 on local
-      `chore/pin-skin-1.0.17` branches, unpushed; blog 1 not bumped yet) — held until 1.0.17 is
-      actually on Central, because every site build resolves the pinned skin from Central.
+      row is removed. Consumer pins bumped to 1.0.17: office-stamper 6 descriptors merged in PR
+      #843 (`f3541202`), asciidoc 7 (`1d3c301`), imageio 5 (`ecdb239`), blog 1 (`c2e2230`). All
+      Pages/CI deploys green; live verified: office-stamper root `layout-doc layout-landing`, module
+      pages (`engine/`, `cli/`, `excel-context/`, `utils/`) `layout-landing--module`, docs sites
+      serve the updated skin CSS (coarse-pointer/selection/table tokens, no `toc-styles.css`),
+      `theme-color` `#fdf6e3`.
 - [x] ~~**Renovate triage: 34 open PRs**~~ — superseded by the completed 2026-12-12 triage above.
 
 ## Retained tooling (do not remove)
