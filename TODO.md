@@ -206,26 +206,57 @@ second display font.**
 
 ### P2 — refinement
 
-- [ ] **Touch targets and focus states on the docs skin.** `.site-header__nav a` is 29px tall and
-      `.copy-code` is ~12px/24px tall; add `min-height: 44px` for interactive controls under
-      `@media (pointer: coarse)` and a visible focus ring for nav links. *Rationale:* WCAG 2.2
-      target size and the skill's 44px touch floor.
-- [ ] **Clean the docs sidebar heading outline.** Menu section titles are `<h3>` and appear before
-      the article's `<h2>` in DOM order (`site.vm` / `toc-macros.vm`). *Rationale:* screen-reader
-      heading navigation starts with sidebar h3s. *Fix:* use `<p class="sidebar-menu__title">` for
-      menu labels.
-- [ ] **Use the existing table tokens in the blog stylesheet.** `blog/assets/css/stylesheet.css:218-223`
-      hardcodes `rgba(17,24,39,.04/.02)` for light mode instead of `--cc-table-header-bg` /
-      `--cc-table-stripe-bg` from `tokens.css`, requiring a dark-mode override. *Rationale:* one
-      token source of truth prevents drift between the two sites.
-- [ ] **Theme the browser surfaces.** Add `::selection { background: var(--cc-primary-10); color:
-      inherit; }`, `meta[name="theme-color"]` matching `--cc-bg` per theme, and explicit focus
-      styles for links in both skins. *Rationale:* unstyled browser chrome is a visible craft tell.
-- [ ] **`toc-styles.css` unlinked:** already tracked above under "Optional skin cleanup"; do not
-      duplicate the decision — link it or delete it when a 1.0.17 release is acceptable.
-- [ ] **Optional signature element:** a 2px CRT-green top rule on the header or 1px hairline
-      grid. *Rationale:* gives the restrained palette a memorable detail without adding colours,
-      gradients, or shadows.
+- [x] **Touch targets and focus states on the docs skin.** *(Done 2026-12-24 in
+      `maven-skin/src/main/resources/css/stylesheet.css`.)* Added a global
+      `a:focus-visible { outline: 3px solid var(--cc-primary); outline-offset: 2px }` plus a
+      nav-link focus ring, and moved a `@media (pointer: coarse)` block to the end of the
+      stylesheet so it overrides component `min-height` (the original `.toc-link { min-height:
+      24px }` base rule was winning on source order): `.site-header__nav a, .theme-toggle,
+      .copy-code, .sidebar-nav a, .toc-link` get `display: inline-flex` with `min-width/height:
+      44px`, and `.search-card input[type='search']` gets `min-height: 44px`. Measured under
+      `Emulation.setTouchEmulationEnabled` at 390×844 (`pointer: coarse` true): header nav links
+      44×44, theme toggle 44×44, copy button 44×44, sidebar nav links 51×44, TOC links 90×44;
+      desktop hover/focus unchanged. *Original finding:* `.site-header__nav a` 29px tall,
+      `.copy-code` ~24px tall; WCAG 2.2 target size and the 44px touch floor.
+- [x] **Clean the docs sidebar heading outline.** *(Done 2026-12-24 in `site-macros.vm`,
+      `toc-macros.vm`, `toc-generator.js`.)* Every sidebar menu title (main menu, ecosystem card,
+      search-card label, "Project" meta card, TOC title, and both JS-generated TOC titles) is now
+      `<p class="sidebar-menu__title">` (or `<p class="toc-title sidebar-menu__title">`), styled
+      with the same `.card h3, .sidebar-menu__title` typography instead of `.sidebar-menu h3`.
+      Measured: sidebar `h3` count 0 on the root landing, module landing, engine docs and
+      maven-skin docs pages; `.sidebar-menu__title` count 5–7; article `<h3>` headings untouched.
+      *Original finding:* menu `<h3>`s preceded the article `<h2>` in DOM order, so screen-reader
+      heading navigation started with sidebar labels.
+- [x] **Use the existing table tokens in the blog stylesheet.** *(Done 2026-12-24 in
+      `blog/assets/css/stylesheet.css`.)* `thead th` now uses
+      `background: var(--cc-table-header-bg)` and `tbody tr:nth-child(even)` uses
+      `background: var(--cc-table-stripe-bg)`; the hardcoded `rgba(17,24,39,.04/.02)` values and
+      the `prefers-color-scheme: dark` override block (which referenced the removed
+      `--cc-tbl-header-bg` / `--cc-tbl-even-bg` names) are gone. One token source of truth for
+      light and dark tables. Also removed the dead `--cc-tbl-header-bg` / `--cc-tbl-even-bg`
+      declarations from `tokens.css`.
+- [x] **Theme the browser surfaces.** *(Done 2026-12-24 across both skins.)* Added `::selection {
+      `background: var(--cc-primary-10); color: inherit; }` and `a:focus-visible` rings to
+      `maven-skin` and blog stylesheets. `meta[name="theme-color"]` is emitted from the skin's
+      existing `openGraph()` macro with its light default changed from brand green `#007800` to
+      the light background token `#fdf6e3` (still overridable via `<themeColor>` in `site.xml`,
+      documented in `installation.adoc`); a post-meta script records the light value in
+      `data-light` and switches to the dark background `#121212` when dark is active, and both
+      theme toggles keep the meta in sync. The blog's `default.html` has the same meta default +
+      toggle sync. Measured: light `#fdf6e3` / dark `#121212` on office-stamper, maven-skin and
+      blog; toggling flips the meta; computed `::selection` background
+      `rgba(0,120,0,.1)` light / `rgba(0,209,0,.1)` dark. *Original finding:* unstyled browser
+      chrome is a visible craft tell.
+- [x] **`toc-styles.css` unlinked / removed.** *(Done 2026-12-24 in the 1.0.17 line.)* Deleted
+      `maven-skin/src/main/resources/css/toc-styles.css`; `toc.adoc` and `toc-example.html` now
+      reference `stylesheet.css`; the bundle-size table row was dropped. Verified the installed
+      jar and every built `target/site/css/` contain no `toc-styles.css`. Tracked with the
+      "Optional skin cleanup" decision above.
+- [x] **Optional signature element.** *(Done 2026-12-24.)* Added a 2px `--cc-primary` top rule on
+      `.site-header` in both the Maven skin and blog stylesheets, `text-wrap: balance` on the
+      landing/masthead `h1`; no new colours, gradients or shadows. Measured: header computes a
+      2px solid primary top border (appears as 1.714px under the preview browser's zoom), green
+      in both light (`rgb(0,120,0)`) and dark (`rgb(0,209,0)`) themes.
 
 ### Shared token plan (no new colours)
 
@@ -309,9 +340,29 @@ handoff. Recovered 2026-12-12 from the 2026-11-29–12-06 `D:\mail` session.
       a `ruby/setup-ruby` GitHub Actions build and flip Pages source to Actions; note Jekyll 3→4
       breaking changes (`post_url`, `exclude` semantics, collections, kramdown). Keep Ruby 3.4 for
       now.
-- [ ] **Optional skin cleanup:** `maven-skin/src/main/resources/css/toc-styles.css` is unlinked
-      after decision D2. Removing it from the JAR means a 1.0.17 release and another 16-descriptor
-      pin bump; do it only if that churn is acceptable.
+- [ ] **maven-skin 1.0.17 release BLOCKED at Maven Central (2026-12-24).** The code is committed
+      and pushed to `maven-skin` main at release commit `e492851` (version `1.0.17`, no tag
+      `v1.0.17` pushed, no next-SNAPSHOT bump). The release workflow's Central deployment
+      `5a3264c7-81d9-43e6-a773-2a81fd2a9a54` is stuck in `PUBLISHING` (uploaded 08:25:48Z); Central
+      warns *"Your organization Verron has exceeded its monthly Release Count publishing limit.
+      Publishing is blocked until your usage resets on January 1, 2027."* (Maven Central Publishing
+      Limits took effect 2026-10-01; December counted office-stamper 4.0 + maven-skin 1.0.13–1.0.16
+      + attribution-maven-plugin 1.0.0 = 6 releases.) A retry before the block lifts fails with
+      "currently being published in another deployment". To unblock: (a) email
+      `central-support@sonatype.com` from the registered publisher address requesting a
+      higher release-count limit/exemption for org Verron (`pro.verron`, `pro.verron.maven`), or
+      (b) wait for the 2027-01-01 reset. After the block lifts: drop the stuck deployment via
+      `DELETE /api/v1/publisher/deployment/5a3264c7-...` if still in `PUBLISHING`, re-dispatch
+      `release.yml` on `maven-skin` main (idempotent: it will tag `v1.0.17`, deploy, push the tag
+      and bump to `1.0.18-SNAPSHOT`), then bump and push the staged consumer pins and merge
+      office-stamper PR #843. Debug workflow was removed and main force-pushed back to `e492851`.
+- [x] **Optional skin cleanup:** *(Done 2026-12-24 in the 1.0.17 line.)*
+      `maven-skin/src/main/resources/css/toc-styles.css` is deleted from the jar; all
+      references (`toc.adoc`, `toc-example.html`) point at `stylesheet.css` and the bundle-size
+      row is removed. Consumer pins are staged for 1.0.17 (office-stamper 6 descriptors on
+      `docs/site-landing-pages` = PR #843; asciidoc 7 and imageio 5 on local
+      `chore/pin-skin-1.0.17` branches, unpushed; blog 1 not bumped yet) — held until 1.0.17 is
+      actually on Central, because every site build resolves the pinned skin from Central.
 - [x] ~~**Renovate triage: 34 open PRs**~~ — superseded by the completed 2026-12-12 triage above.
 
 ## Retained tooling (do not remove)
