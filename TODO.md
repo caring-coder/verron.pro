@@ -359,6 +359,15 @@ handoff. Recovered 2026-12-12 from the 2026-11-29–12-06 `D:\mail` session.
       `chore: bump to 1.0.18-SNAPSHOT`. Org Verron is over the monthly release-count limit: keep
       new releases minimal until the 2027-01-01 reset (or request an exemption at
       `central-support@sonatype.com`).
+- [ ] **Enable Central Portal SNAPSHOTs on all four namespaces (2026-12-24).** CI now
+      publishes `-SNAPSHOT` builds to `https://central.sonatype.com/repository/maven-snapshots/`
+      and `release.yml` has a `test_release_only` switch (snapshot deploy + local
+      `-DskipUpload=true` release-bundle staging, zero quota) in maven-skin, office-stamper
+      (PR #844), asciidoc, imageio and attribution-maven-plugin. All snapshot uploads currently
+      return HTTP 403 because SNAPSHOT publishing is not enabled per namespace: enable it at
+      `https://central.sonatype.com/publishing/namespaces` ("Enable SNAPSHOTs") for
+      `pro.verron`, `pro.verron.asciidoc`, `pro.verron.imageio` and `pro.verron.maven`, then
+      re-dispatch `deploy-snapshot.yml` in each repo to confirm.
 - [x] **Optional skin cleanup:** *(Done 2026-12-24 in the 1.0.17 line.)*
       `maven-skin/src/main/resources/css/toc-styles.css` is deleted from the jar; all
       references (`toc.adoc`, `toc-example.html`) point at `stylesheet.css` and the bundle-size
