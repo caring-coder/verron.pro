@@ -1,6 +1,6 @@
 # TODO — verron.pro superproject
 
-Status: 2026-12-12. This is the single intake point for open work across the seven repositories.
+Status: 2026-12-24. This is the single intake point for open work across the seven repositories.
 Sources: `IMPROVEMENT-PLAN.adoc` (closed implementation plan), `blog/todo.md`,
 `blog/repo-source-analysis.md`, the retired `blog/action-plan.md` and
 `blog/backfill-plan-2026.md`, and the session memories. Closed history stays in those documents;
@@ -68,6 +68,201 @@ only actionable items are listed here.
       skill would record the Maven site/javadoc failure modes (reportSet union merge, module path
       for test-javadoc, CodeRay `<asciidoc>` wrapper) with the exact commits so they can be looked
       up again. Scope and format not yet decided.
+
+## Site design & UX improvements (2026-12-24 review)
+
+Baseline for later sessions — measured live in Chromium at 1440×900 (dark theme is the OS default;
+light theme also checked), plus mobile at 390×844 and 599×849, using the `design-taste` site-review
+metric formula and its 147-site `benchmarks.csv`. No files were changed by the review.
+
+| | `verron.pro` | `office-stamper.verron.pro` | Target |
+|---|---|---|---|
+| Metric score (45%) | **94.4** | **88.8** dark / 92.5 light | — |
+| Sub-scores: colour / type / consistency / hierarchy / accessibility | 100 / 100 / 100 / **62.5** / 100 | 85 / 88 / 100 / **70** / 100 | — |
+| Visual score (55%, judgment) | **60** | **60** | — |
+| Total (≈ rank /147) | **75.5** (#31) | **73.0** (#45) | Software/Cloud mean 61.6 |
+| Colours (text+bg+border) | 7 | 15 dark / 13 light | ≤15 ✅ |
+| Font families / sizes ≥2× / weights | 2 / 6 / 2 | 3 (monospace functional) / 4 / 3 | ≤2 / ≤7 / ≤3 |
+| Radii / shadows / gradients | 2 / 0 / 0 | 2 / 0 / 0 | ≤3 / ≤1 / ≤1 |
+| Hero headline / body / ratio | **24px** / 16px / **1.5** | **32px** / 16px / **2.0** | ≥56px / ≥16px / ≥3.5 ⚠️ |
+| Body contrast / text below AA | 12.68 / 0% | 14.04 dark, 10.95 light / 0% | ≥12 / 0% ✅ |
+| Container width | 1152px (`80vw`) | 1200px | ~1200px |
+
+**Rationale for the whole effort:** token discipline is already #1/#2 in the 147-site benchmark set
+(IBM 81.7 has 17 colours and a 53.6px hero; Robinhood 85.7 has 12 colours and a 72px hero; SpaceX
+89.1 has 9 colours and a 60px hero). The entire visual gap is hierarchy and focal point, not palette
+hygiene. Keep the shared `tokens.css` (`maven-skin/src/main/resources/css/tokens.css`, unpacked into
+`blog/assets/css/generated/css/tokens.css`): CRT green `--cc-primary` on Solarized cream/dark,
+AA-verified contrast (lowest body pair 4.65:1), zero shadows/gradients, light/dark toggle, skip
+links, print styles, code-copy buttons, diagram zoom. **Do not add colours, gradients, shadows, or a
+second display font.**
+
+### P0 — usability / correctness
+
+- [x] **Docs-site navigation is unreachable on mobile.** *(Done 2026-12-24 in maven-skin
+      1.0.17-SNAPSHOT; goes live once 1.0.17 is released and consumer skin pins bump from 1.0.16.)*
+      Wrapped the sidebar contents in `<details class="sidebar-drawer">` in
+      `maven-skin/src/main/resources/META-INF/maven/site.vm` with summary "Documentation menu".
+      Desktop keeps the old layout via `display: contents` + hidden summary; at `≤800px`
+      `.home-sidebar { order: -1 }` puts a 44px+ collapse toggle above the article, collapsed by
+      default, and a delegated click handler closes it after tapping a link/TOC entry. Verified on
+      the locally rendered maven-skin site (390×844: toggle at y=57, article at y=119, TOC/menus/
+      search inside; 1440×900: summary hidden, sidebar right column unchanged).
+      *Original finding:* at 599px `.home-sidebar` started at `y=3179`, below 3,134px of README;
+      `.site-header__nav` had only `Blog` and `GitHub`.
+- [x] **Fix stale and contradictory onboarding content on `office-stamper.verron.pro`.**
+      *(Done 2026-12-24; deploys with the next Pages run.)* Rewrote "Add the dependency" in
+      `office-stamper/src/site/asciidoc/getting-started.adoc` to
+      `pro.verron.office-stamper:officestamper-docx4j11:4.0` with the `officestamper-docx4j17`
+      alternative and no manual docx4j coordinates. Replaced the 404 `{docs}/asciidoc` bullet in
+      `office-stamper/README.adoc` with a "Related project" entry pointing at
+      `https://asciidoc.verron.pro`. Verified by `mvn -N clean site`: no `11.5.13`/`3.5` coordinates
+      remain and `index.html` links the new host.
+      *Original finding:* getting-started still said `engine` 3.5 + `docx4j 11.5.13`; AsciiDoc link
+      returned 404.
+- [x] **Make the `verron.pro` analytics-consent overlay less intrusive.** *(Done 2026-12-24 in
+      maven-skin 1.0.17-SNAPSHOT + blog `assets/css/stylesheet.css`; the blog's generated consent
+      CSS/JS are unpacked from the pinned skin at build time, so the visible change lands with the
+      maven-skin 1.0.17 release + `blog/pom.xml` `maven-skin.version` bump to 1.0.17.)* Reworked
+      `maven-skin/src/main/resources/css/analytics-consent.css` (mirrored to
+      `blog/assets/css/generated/css/analytics-consent.css` for local testing): zero radius/shadow,
+      compact padding, desktop single-row flex layout (measured 61px tall), mobile stacked layout
+      (measured 95px at 390×844, still lifted above the 64px bottom nav via blog stylesheet), primary
+      button changed from solid `--cc-primary` to a quiet `--cc-primary-10` tint with
+      `--cc-primary-text`, and the mobile "Privacy settings" trigger moved into page flow
+      (`position: static`) so it no longer floats over prose. Shortened the banner copy in
+      `maven-skin/src/main/resources/js/analytics-consent.js` ("Help us see which pages are useful.
+      No script loads until you choose.") and synced the blog generated copy. Verified local blog at
+      390×844 and 1440×900: banner 95px/61px, accept → `{"ga":false,"ahrefs":false}` stored, shell
+      hidden, trigger in flow at the page bottom.
+      *Original finding:* banner covered ~⅓ of the mobile fold, loud `#00D100` primary button
+      (`analytics-consent.css:65-68`), trigger floated at 72px over prose
+      (`blog/assets/css/stylesheet.css:341-344`).
+
+### P1 — hierarchy and polish
+
+- [x] **Add an editorial masthead to the `verron.pro` homepage.** *(Done 2026-12-24 in
+      `blog/_layouts/home.html` + `blog/assets/css/stylesheet.css`.)* Replaced the hidden `h1`
+      with a visible, left-aligned, boxless `.masthead`: `h1` 56px/700, `-0.02em` (32px/700 at
+      ≤800px), an 18px `--cc-muted` lead ("Engineering practices, docs-as-code, and maintainable
+      tooling.") capped at 68ch, and a 14px link row to GitHub / Projects / About (links use
+      `--cc-primary-text` with a `--cc-primary` underline). Measured at 1440×900: masthead 194px
+      tall starting y=44, `h1` 56px/700, lead 18px, one font family (`system-ui`), hero/body
+      ratio 3.5. Deliberately did **not** restore the removed `hero.html` + three service cards.
+      *Original finding:* `blog/_layouts/home.html:4` had only a visually hidden `h1`, first
+      visible heading `h2 Latest posts` 24px, ratio 1.5.
+- [x] **Give the `verron.pro` post list rhythm.** *(Done 2026-12-24 in `home.html` +
+      `stylesheet.css`.)* First post is `.post-card--featured`: 2px `--cc-primary` top rule,
+      transparent background, 32px/700 title, 40px top space. The remaining nine are borderless
+      rows with a 1px `--cc-border` top rule and 24px/650 titles (titles in `--cc-text`, hover
+      `--cc-primary-text` underlined); excerpts capped at 68ch; visible tags capped at 3 per card
+      (`.post-card .tag:nth-of-type(n+4) { display: none }`, measured 3 of 5 on the first post);
+      sidebar tag cloud unchanged. Title size is 24px rather than the originally proposed 20px so
+      the page stays on the consolidated 6-tier scale (see next item).
+- [x] **Consolidate the type scale and restrain the accent.** *(Done 2026-12-24 across
+      `tokens.css`, `maven-skin/src/main/resources/css/stylesheet.css`, `analytics-consent.css`,
+      blog `stylesheet.css`.)* Named tokens `--cc-type--1/-0/1..5` = 12/14/16/18/24/32/56px and
+      `--cc-space-1..5`; unified headings to `font-family: inherit` with the body stack (blog
+      measured family count = **1**, `system-ui`); `h1/h2/h3` mapped to 32/24/18px (docs `h1`
+      56px on landing), sidebar `.card h3` 18px/650, consent trigger `.875rem`; blog text now
+      resolves to exactly **7 sizes** (12/14/16/18/24/32/56) with zero off-scale culprits.
+      Accent reserved: post titles use `--cc-text` (hover `--cc-primary-text`), tags keep the
+      text-safe `--cc-primary-text` on `--cc-primary-10`, docs badges are grayscale at 12px meta
+      size. *Note:* blog generated tokens/consent are unpacked from the pinned skin, so the
+      visible token polish lands with maven-skin 1.0.17 + blog pin bump; fallbacks keep the blog
+      type scale working under 1.0.16 already.
+- [x] **Give `office-stamper.verron.pro` a real landing page.** *(Done 2026-12-24.)* Rewrote
+      `office-stamper/src/site/asciidoc/index.adoc`: `h1` 56px/700 (32px on mobile), one 18px
+      muted value proposition (5.45:1 light / 7.43:1 dark), "Get started" primary button
+      (solid `--cc-primary`, 5.28:1 light / 9.03:1 dark) and "4.0 release notes" secondary link
+      (44px targets, stacked full-width at 390×844), three badges demoted to an 18px-tall
+      grayscale row below (12px meta, 75% opacity, colour on hover/focus), then "What it does"
+      and an "Explore the documentation" link list. Self-referential README sections moved to new
+      `office-stamper/src/site/asciidoc/about.adoc` (modules, what's new, sample code, who uses
+      it, author, contributing, MIT license) with an "About" item added to the Office-stamper
+      menu in `src/site/site.xml`. Because Doxia drops raw-HTML passthrough blocks and AsciiDoc
+      role classes, styling is scoped by a `layout-landing` body class emitted from `site.vm`
+      only for `$project.artifactId == "office-stamper"` and the root
+      `src/site/asciidoc/index.adoc`, with structural selectors in the skin stylesheet. Measured:
+      single `h1`, no horizontal overflow, sidebar drawer closed above the hero on mobile.
+      *Note:* the body class and landing CSS ship in maven-skin 1.0.17; office-stamper pins stay
+      at 1.0.16 until release (temporary 1.0.17-SNAPSHOT build was used for verification).
+- [x] **Polish the `verron.pro` mobile bottom navigation bar.** *(Done 2026-12-24 in
+      `blog/_layouts/default.html` + `stylesheet.css`.)* Replaced the emoji with five inline
+      24×24 monochrome SVGs (`fill="none" stroke="currentColor" stroke-width="1.75"`,
+      `aria-hidden="true"`); added `aria-current="page"` on the active item; labels 12px
+      (`--cc-type--1`); active state `background: --cc-primary-10; box-shadow: inset 0 2px 0
+      --cc-primary; color: --cc-primary-text`; added `:focus-visible { outline: 3px solid
+      --cc-primary; outline-offset: -3px }` and `:active { background: --cc-primary-10 }`.
+      Measured 390×844: bar 65px fixed at y=779, 5 items 78×64px, icons 24×24 with
+      `currentColor` stroke, labels 12px, zero emoji, "Home" carries `aria-current="page"` and
+      the tint/inset rule; no horizontal overflow, body padding-bottom 64px. Accessibility
+      rationale unchanged from the finding below.
+- [x] **Unify container width across the two sites.** *(Done 2026-12-24.)* Added
+      `--cc-container: min(1200px, 100% - 3rem)` to shared `tokens.css`; blog
+      `.container-wide` and skin `.container-wide` both use `var(--cc-container, min(1200px,
+      100% - 3rem))`. Measured at 1440×900: both sites resolve to a 1200px container (blog was
+      1152px).
+
+### P2 — refinement
+
+- [ ] **Touch targets and focus states on the docs skin.** `.site-header__nav a` is 29px tall and
+      `.copy-code` is ~12px/24px tall; add `min-height: 44px` for interactive controls under
+      `@media (pointer: coarse)` and a visible focus ring for nav links. *Rationale:* WCAG 2.2
+      target size and the skill's 44px touch floor.
+- [ ] **Clean the docs sidebar heading outline.** Menu section titles are `<h3>` and appear before
+      the article's `<h2>` in DOM order (`site.vm` / `toc-macros.vm`). *Rationale:* screen-reader
+      heading navigation starts with sidebar h3s. *Fix:* use `<p class="sidebar-menu__title">` for
+      menu labels.
+- [ ] **Use the existing table tokens in the blog stylesheet.** `blog/assets/css/stylesheet.css:218-223`
+      hardcodes `rgba(17,24,39,.04/.02)` for light mode instead of `--cc-table-header-bg` /
+      `--cc-table-stripe-bg` from `tokens.css`, requiring a dark-mode override. *Rationale:* one
+      token source of truth prevents drift between the two sites.
+- [ ] **Theme the browser surfaces.** Add `::selection { background: var(--cc-primary-10); color:
+      inherit; }`, `meta[name="theme-color"]` matching `--cc-bg` per theme, and explicit focus
+      styles for links in both skins. *Rationale:* unstyled browser chrome is a visible craft tell.
+- [ ] **`toc-styles.css` unlinked:** already tracked above under "Optional skin cleanup"; do not
+      duplicate the decision — link it or delete it when a 1.0.17 release is acceptable.
+- [ ] **Optional signature element:** a 2px CRT-green top rule on the header or 1px hairline
+      grid. *Rationale:* gives the restrained palette a memorable detail without adding colours,
+      gradients, or shadows.
+
+### Shared token plan (no new colours)
+
+```css
+:root {
+  --cc-type--1: .875rem;   /* 14px meta */
+  --cc-type-0:  1rem;      /* 16px body */
+  --cc-type-1:  1.125rem;  /* 18px lead */
+  --cc-type-2:  1.5rem;    /* 24px h2 */
+  --cc-type-3:  2rem;      /* 32px featured / h3 */
+  --cc-type-4:  3.5rem;    /* 56px masthead */
+  --cc-container: min(1200px, 100% - 3rem);
+  --cc-measure: 68ch;
+  --cc-space-1: .5rem; --cc-space-2: 1rem; --cc-space-3: 1.5rem;
+  --cc-space-4: 2.5rem; --cc-space-5: 4rem;
+}
+::selection { background: var(--cc-primary-10); color: inherit; }
+```
+
+| Area | Now | Proposal |
+|---|---|---|
+| Blog masthead | hidden `h1`; 24px "Latest posts" | visible `56px/700, -0.02em` + `18px` muted lead |
+| First post | 17.6px title in bordered card | `32px/700`, 2px green top rule, no box |
+| Other posts | 10 identical bordered cards | borderless rows, 1px rules, 20px titles, ≤3 tags |
+| Docs hero | 32px + 3 CI badges | `56px/700` + 18px lead + "Get started" CTA; badges demoted |
+| Mobile bottom nav | 64px bar, 5 × 78×64px targets, emoji with tofu Contact icon, no active state, 11.2px labels | same layout/tokens, 5 monochrome 24px SVGs, `aria-current` + 2px green top rule, 12px labels, consent trigger moved out of prose |
+| Mobile docs nav | sidebar at y=3179 | top-of-`#main` `<details>` drawer |
+| Consent | ~⅓ mobile fold, loud green CTA | ≤96px bar, equal-weight token-styled buttons |
+
+**Expected gain (estimates):** `verron.pro` hierarchy 62.5→100 ⇒ metric 94.4→100; visual
+60→~77 ⇒ total **~87** (top ~10/147). `office-stamper` hierarchy 70→100, typography 88→100 ⇒
+metric ~96; visual 60→~75 ⇒ total **~85** (top ~15/147).
+
+**Recommended order (return on effort):** (1) P0 docs mobile nav + stale 3.5 coordinates + 404
+link; (2) shared tokens/type scale + unified container; (3) blog editorial masthead + featured first
+post; (4) real `index.adoc` landing; (5) bottom-nav SVG/active-state patch + consent polish; (6)
+P2 items. Re-measure with the same `design-taste` `review_site.py` formula after step 2 and step 5.
 
 ## Vermail (`mail` submodule)
 
