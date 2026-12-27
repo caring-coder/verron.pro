@@ -67,9 +67,10 @@ only actionable items are listed here.
       `verron.pro` and `office-stamper.verron.pro`.
 - [x] **Fixed the stale skill policy (2026-12-13):** `policies.md` now records that employer names
       are public since 2026-12-08 and that Ember字 is standing-authorised.
-- [x] **Refresh `blog/todo.md` §2 (2026-12-27):** already says 10 drafts (not 11) and lists the
-      published Dec 7/14/21 posts. Dec 28 Ember purchase post is still in `_drafts/`, so that slot
-      is upcoming as of Dec 27. This root file stays the intake point.
+- [x] **Refresh `blog/todo.md` §2 (2026-12-27):** updated to 9 drafts after the pruning pass and
+      lists the Dec 7/14/21 posts plus the Dec 28 gates post prepared in `_posts/`. Now 15 drafts,
+      including six `gate-*.md` deep dives organised by gate type rather than by stack. This root
+      file stays the intake point.
 - [ ] **Capability map:** execute `blog/todo.md` §3 items 3.1–3.12, publish `capabilities.md`, add it
       to `llms.txt`, add inbound links from `about.md`/`/career/`, and add `knowsAbout` references.
       Deferred endpoints `skills.json`/`projects.json` (§4.1) stay deferred unless requested.
