@@ -359,15 +359,18 @@ handoff. Recovered 2026-12-12 from the 2026-11-29–12-06 `D:\mail` session.
       `chore: bump to 1.0.18-SNAPSHOT`. Org Verron is over the monthly release-count limit: keep
       new releases minimal until the 2027-01-01 reset (or request an exemption at
       `central-support@sonatype.com`).
-- [ ] **Enable Central Portal SNAPSHOTs on all four namespaces (2026-12-24).** CI now
-      publishes `-SNAPSHOT` builds to `https://central.sonatype.com/repository/maven-snapshots/`
+- [x] **Central Portal SNAPSHOTs enabled and verified (2026-12-27).** Joseph enabled SNAPSHOTs
+      and Insights for all four namespaces (`pro.verron`, `pro.verron.asciidoc`,
+      `pro.verron.imageio`, `pro.verron.maven`) in Central Portal. CI publishes `-SNAPSHOT`
+      builds to `https://central.sonatype.com/repository/maven-snapshots/` on every main push,
       and `release.yml` has a `test_release_only` switch (snapshot deploy + local
       `-DskipUpload=true` release-bundle staging, zero quota) in maven-skin, office-stamper
-      (PR #844), asciidoc, imageio and attribution-maven-plugin. All snapshot uploads currently
-      return HTTP 403 because SNAPSHOT publishing is not enabled per namespace: enable it at
-      `https://central.sonatype.com/publishing/namespaces` ("Enable SNAPSHOTs") for
-      `pro.verron`, `pro.verron.asciidoc`, `pro.verron.imageio` and `pro.verron.maven`, then
-      re-dispatch `deploy-snapshot.yml` in each repo to confirm.
+      (PR #844), asciidoc, imageio and attribution-maven-plugin. Verified 2026-12-27: all five
+      `test_release_only=true` runs green (`bundle-check` + `snapshot` success, `publish`
+      skipped), fresh `<timestamp>` in each snapshot `maven-metadata.xml`, and `repo1` still
+      reports `<latest>1.0.17</latest>` — zero release quota consumed. Routine: dispatch
+      `release.yml` with `test_release_only=true` before a release, then unchecked once a month
+      per project.
 - [x] **Optional skin cleanup:** *(Done 2026-12-24 in the 1.0.17 line.)*
       `maven-skin/src/main/resources/css/toc-styles.css` is deleted from the jar; all
       references (`toc.adoc`, `toc-example.html`) point at `stylesheet.css` and the bundle-size
