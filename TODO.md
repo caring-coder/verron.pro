@@ -36,12 +36,21 @@ only actionable items are listed here.
 
 ## Agent-doable now
 
-- [ ] **Core Web Vitals / performance audit** with PageSpeed Insights. Lighthouse accessibility is
-      already 100 on all 7 audited URLs; performance has not been measured.
-- [ ] **SEO refresh:** pick 3–5 posts, align `<title>`/H1/H2 with a primary long-tail keyword and add
-      2–3 descriptive internal links. Tie this to the 17 stale posts in `blog/todo.md` §1.
-- [ ] **Keyword research:** identify 5–10 long-tail queries around "java docx library", "apache poi
-      alternative", "secure document automation" and "compliant AI generation"; map each to a post.
+- [x] **Core Web Vitals / performance audit (2026-12-24):** PageSpeed Insights API returned HTTP 504
+      from this network, so measured lab metrics instead with headless Chrome + PerformanceObserver
+      (mobile 390×844 at 4× CPU throttle, desktop 1440×900) on `verron.pro`, two posts and
+      `office-stamper.verron.pro`. All in "good" range: LCP 0.70–1.98 s mobile, CLS ≤ 0.0126,
+      TBT ≤ 69 ms. Full table in `blog/todo.md` §13. CrUX field data still pending.
+- [x] **SEO refresh (2026-12-24):** refreshed 5 posts (compliant AI generation, secure document
+      automation, CLI DOCX debugging, docx4j-free Java DOCX library, 4.0 migration): keyword-aligned
+      titles/H1/H2 and descriptions, 3 descriptive internal links each plus docs deep links. All
+      rendered `<title>` values ≤ 70 chars, all internal links resolve in `_site`. Details in
+      `blog/todo.md` §13.
+- [x] **Keyword research (2026-12-24):** 10 long-tail query hypotheses mapped to specific posts in
+      `blog/todo.md` §13, across "java docx library", "apache poi alternative", "secure document
+      automation" and "compliant AI generation". "Apache POI alternative" is recorded as a content
+      gap (no existing post mentions POI) rather than a misleading retitle; validate with Search
+      Console / Ahrefs once available.
 - [ ] **Content decisions:** draft or retire the AI-crossover pillar post and the Caring Coder
       manifesto proposed in `action-plan.md`; include the prompt → JSON → office-stamper → validated
       `.docx` demo and deep links to `office-stamper.verron.pro`.
@@ -58,8 +67,9 @@ only actionable items are listed here.
       `verron.pro` and `office-stamper.verron.pro`.
 - [x] **Fixed the stale skill policy (2026-12-13):** `policies.md` now records that employer names
       are public since 2026-12-08 and that Ember字 is standing-authorised.
-- [ ] **Refresh `blog/todo.md` §2:** 10 drafts, not 11; the Dec 7/14/21/28 slots have passed. Keep
-      this root file as the intake point.
+- [x] **Refresh `blog/todo.md` §2 (2026-12-24):** already says 10 drafts (not 11) and lists the
+      published Dec 7/14/21 posts. Dec 28 Ember purchase post is still in `_drafts/`, so that slot
+      is upcoming as of Dec 24. This root file stays the intake point.
 - [ ] **Capability map:** execute `blog/todo.md` §3 items 3.1–3.12, publish `capabilities.md`, add it
       to `llms.txt`, add inbound links from `about.md`/`/career/`, and add `knowsAbout` references.
       Deferred endpoints `skills.json`/`projects.json` (§4.1) stay deferred unless requested.
