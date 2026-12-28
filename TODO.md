@@ -15,9 +15,7 @@ only actionable items are listed here.
   done (`robots.txt` + sitemaps live on all five hosts). Once files are supplied, the agent adds
   them, deploys and verifies HTTP 200. Record baseline health scores and set monthly-first,
   weekly-later schedules. Source: `IMPROVEMENT-PLAN.adoc` P6-2.
-- [ ] **Publish the Vermail post tomorrow (2026-12-14).** Joseph wants the publication date to stay
-  Dec 14. The front matter is now a plain `YYYY-MM-DD` date and the filename is corrected; the file
-  is left uncommitted in `_posts/` for tomorrow's workflow run. Commit and push on Dec 14.
+- [x] **Published the Vermail threading post on 2026-12-14** (`2026-12-14-deriving-conversations-from-broken-chains.md`, commit `6df4f82`).
 - [x] **Draft review completed 2026-12-13.** Joseph answered every question in the eight surviving
   question-bearing drafts. The two stale June drafts were retired (deleted, uncommitted). Answers
   were applied in place and each "Questions for Joseph" section removed. Schedule: purchase Dec 28,
