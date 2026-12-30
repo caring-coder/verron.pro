@@ -83,35 +83,47 @@ only actionable items are listed here.
 All items below were blocked by the `github-pages` gem's Jekyll 3.10 pin / plugin whitelist until
 `blog` commit `0e8023a`. None are scheduled; pick as worthwhile.
 
-- [ ] **Build-speed baseline and incremental loop.** Run `bundle exec jekyll build --incremental
-      --profile` (Jekyll 4 `Jekyll::Cache` caches converted Markdown and parsed Liquid templates)
-      to get a measured before/after; tune `cache_dir` for `bundle exec jekyll serve --livereload`.
-      Optional `liquid-c` for native Liquid rendering on Ruby 4.0.
-- [ ] **Per-tag / category landing pages.** `jekyll-archives` can generate `/tags/<tag>/` and
-      `/categories/<cat>/` from the 92 posts (today only a hand-rolled `archive.html`); wire into
-      navigation, feed and sitemap.
-- [ ] **Render diagram-as-code fences.** 3 posts have ` ```mermaid ` and 8 have ` ```plantuml `
-      fences that currently ship as plain code blocks. Add a plugin or custom Liquid tag to emit
-      SVGs at build time.
-- [ ] **Generate the JSON/LLM data files in a plugin.** `llms.txt`, `search.json`, `career.json`,
-      `resume.json`, `cv.json` and `profile.json` are hand-maintained; a small `_plugins/` generator
-      in Ruby 4 can derive them from `_posts/` and `_data/career.yml`.
-- [ ] **Include cache and link checking.** `jekyll-include-cache` for the 38 KB
-      `_includes/career-timeline.html`; add `htmlproofer` to `.github/workflows/jekyll.yml` so
-      broken links from the 92 posts fail CI (AGENTS.md currently calls link checks optional).
-- [ ] **Template hygiene.** `render_with_liquid: false` in front matter for posts with literal
-      `{{ ... }}` / `{% ... %}` (Spring SpEL examples); consider `liquid.strict_variables` and
-      `liquid.strict_filters` in `_config.yml` to catch typos at build time.
-- [ ] **PR preview builds.** Add a `pull_request` job to `.github/workflows/jekyll.yml` that builds
-      (and optionally deploys to a subpath — Jekyll 4's `post_url` includes `baseurl` now, so
-      subpath previews are safe without rewriting post links).
-- [ ] **Independent gem upgrades.** Renovate can now bump Rouge to 4.x (`>= 3.0, < 5.0`), kramdown
-      extensions, `jekyll-feed` and `jekyll-sitemap` without waiting for a `github-pages` meta-gem
-      release. Jekyll 4 features like `where_exp` binary operators and the liquefied `link` tag are
-      also available.
+- [x] **Build-speed baseline and incremental loop (2026-12-30).** Measured on Ruby 3.4.8 with
+      the lockfile gems: full build 9.1s, warm `--incremental` 3.4s (~2.7× faster); profile shows
+      `sitemap.xml` (3.0s) and `feed.xml` (0.5s) dominate incremental render. `_config.yml` keeps
+      incremental off so CI always produces a complete site; use `--incremental --profile` locally.
+      `liquid-c` skipped (native extension not worth the risk on Ruby 4.0).
+- [x] **Per-tag / category landing pages (2026-12-30).** Added a custom Jekyll generator
+      `_plugins/topic_archives.rb` (no gem: `jekyll-archives` would also emit ~130 single-post tag
+      pages) generating 60 tag pages (≥2 posts), 17 category pages, plus `/tags/` and
+      `/categories/` indexes with two new layouts (`_layouts/topic.html`, `_layouts/topics.html`).
+      79 new pages, all in `sitemap.xml`; `/archive.html` links to both indexes. Built and link
+      checked.
+- [x] **Diagram-as-code fences (2026-12-30, already implemented).** The blog already renders
+      ` ```mermaid `, ` ```plantuml ` and ` ```dot ` fences client-side through the shared
+      `assets/js/diagrams.js` (with lazily loaded Mermaid/PlantUML/Viz assets); verified the
+      rendered pages emit `language-mermaid`/`language-plantuml` blocks and load the scripts. No
+      build-time plugin needed.
+- [x] **JSON/LLM data files (2026-12-30, already generated).** `profile.json`, `career.json`,
+      `resume.json`, `cv.json` are Liquid-rendered from `_data/career.yml` via
+      `_includes/profile-json.liquid`; `search.json` is a Liquid template over `site.posts`;
+      `llms.txt` is a curated index. No plugin needed.
+- [x] **Link checking (2026-12-30).** `career-timeline.html` is included only once, so
+      `jekyll-include-cache` was skipped. Added stdlib-only `scripts/check_links.rb` (ignores
+      external URLs and `<script>`/`<style>` bodies, resolves pretty URLs and anchors) and wired it
+      into `.github/workflows/jekyll.yml` after the build; passes on 184 HTML pages, 0 broken
+      internal links.
+- [x] **Template hygiene (2026-12-30).** Enabled `liquid.strict_filters` in `_config.yml`; full
+      `strict_variables` fails on optional `_data/career.yml` keys and would require rewriting
+      several conditionals, so it was left off. Added front matter defaults (`title`,
+      `description`, `image`, `toc`, `aside.toc`) and a 404 title; the first strict run caught a
+      real bug: `about.md` used `{{ site.base_url }}` (undefined) instead of `{{ site.url }}`.
+- [x] **PR preview builds (2026-12-30).** `.github/workflows/jekyll.yml` now also triggers on
+      `pull_request`: the build job runs Jekyll + link check on PRs (deploy and IndexNow are
+      skipped on PRs), with per-ref concurrency groups so PR builds don't block the main deploy.
+      No preview URL deployment (would need extra hosting).
+- [x] **Independent gem upgrades (2026-12-30).** Bumped Rouge 3.30.0 → 4.7.0 (`Gemfile.lock`) and
+      verified build + link check; `BUNDLED WITH` kept at 4.0.20 for CI. Renovate can now upgrade
+      kramdown extensions, `jekyll-feed` and `jekyll-sitemap` independently.
 - [ ] **Revisit Ruby 4.1** once `protocolbuffers/protobuf#30941` ships (the `rb_len_t` ABI fix for
-      `google-protobuf`, which `sass-embedded` needs); then bump CI `ruby-version` from `'4.0'` and
-      drop the workaround comment in `.github/workflows/jekyll.yml`.
+      `google-protobuf`, which `sass-embedded` needs); checked 2026-12-30: PR still closed
+      unmerged and google-protobuf 4.37.1 is the latest stable. Then bump CI `ruby-version` from
+      `'4.0'` and drop the workaround comment in `.github/workflows/jekyll.yml`.
 
 ## Site design & UX improvements (2026-12-24 review)
 
