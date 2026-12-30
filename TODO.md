@@ -341,14 +341,16 @@ handoff. Recovered 2026-12-12 from the 2026-11-29–12-06 `D:\mail` session.
       `officestamper-docx4j11` provider, `docxPackageStamper`→`docxStamper`, wrap/unwrap via
       `DocxDocument`, and switch `standard()` to the provider's config so image resolvers register.
       Full `mvn test` green, 16 tests across 4 modules.
-- [ ] **blog Ruby 4 migration (future):** `blog#25` (Ruby 3.4→4.0) is not feasible on the current
-      stack. `github-pages` 233 pins Jekyll 3.10 + Liquid 4.0.4; Ruby 4 removed `tainted?` (Liquid
-      4.0.3 and older break), stopped bundling `csv`/`base64`/`logger`/`ostruct`/`bigdecimal`, and
-      upstream excludes Ruby 4 + Jekyll 3.x as incompatible. GitHub Pages' own builder still runs
-      Ruby 3.3 + Jekyll 3.10. To use Ruby 4, migrate off the `github-pages` gem to Jekyll 4.4 with
-      a `ruby/setup-ruby` GitHub Actions build and flip Pages source to Actions; note Jekyll 3→4
-      breaking changes (`post_url`, `exclude` semantics, collections, kramdown). Keep Ruby 3.4 for
-      now.
+- [x] **blog Ruby 4 migration (2026-12-30):** dropped the `github-pages` gem (which pinned Jekyll
+      3.10 / Liquid 4.0.4) and declared Jekyll 4.4.1 directly; CI moved from Ruby 3.4.13 to Ruby
+      4.0 (`blog` commit `0e8023a`, signed, deploy run 52669511514 green). `bigdecimal` and
+      `logger` are explicit Gemfile deps because Liquid 4.0.4 requires `bigdecimal` without
+      declaring it and Ruby 4 demoted them from default gems; `BUNDLED WITH` is 4.0.20. Jekyll 4
+      changes handled: `{{ site.baseurl }}{% post_url %}` in
+      `_posts/2026-04-05-office-stamper-v3-3-svg-support.md` lost its redundant prefix, and
+      `_config.yml`'s exclude note now reflects Jekyll 4's merge with default excludes. Ruby **4.1**
+      is still blocked: `google-protobuf 4.37.1` (via `sass-embedded`) fails to compile against
+      `rb_len_t` — revisit when `protocolbuffers/protobuf#30941` ships.
 - [x] **maven-skin 1.0.17 released 2026-12-24.** Release commit `e492851` (from the release
       workflow) is tagged `v1.0.17` and pushed; signed `bb5926e` bumped main to
       `1.0.18-SNAPSHOT`. Release friction: the workflow's publish run timed out after 30 min while
