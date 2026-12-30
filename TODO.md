@@ -37,9 +37,6 @@ editorial state. Detail for finished work stays in the commits named in the sess
       JSON → office-stamper → validated .docx out" with deep links to `office-stamper.verron.pro`.
 - [ ] **Write the "Apache POI alternative" comparison post.** Recorded as the one content gap in
       the 2026-12-27 keyword research (`blog/todo.md` §13); no existing post mentions POI.
-- [ ] **Refresh `blog/todo.md` §2.** It still says the Dec 28 gates post is "prepared, uncommitted";
-      `_posts/2026-12-28-a-gate-for-every-cheap-move.md` is committed and the tree is clean. Update
-      the draft count and the calendar.
 - [ ] **Collect CrUX field data** for the four audited URLs (`verron.pro`, two posts,
       `office-stamper.verron.pro`) when the PageSpeed Insights API is reachable — it returned
       HTTP 504 on 2026-12-27, so only lab metrics were recorded.
