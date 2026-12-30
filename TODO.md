@@ -1,6 +1,6 @@
 # TODO — verron.pro superproject
 
-Status: 2026-12-24. This is the single intake point for open work across the seven repositories.
+Status: 2026-12-30. This is the single intake point for open work across the seven repositories.
 Sources: `IMPROVEMENT-PLAN.adoc` (closed implementation plan), `blog/todo.md`,
 `blog/repo-source-analysis.md`, the retired `blog/action-plan.md` and
 `blog/backfill-plan-2026.md`, and the session memories. Closed history stays in those documents;
@@ -77,6 +77,41 @@ only actionable items are listed here.
       skill would record the Maven site/javadoc failure modes (reportSet union merge, module path
       for test-javadoc, CodeRay `<asciidoc>` wrapper) with the exact commits so they can be looked
       up again. Scope and format not yet decided.
+
+## Blog follow-ups (Jekyll 4.4 / Ruby 4.0, unlocked 2026-12-30)
+
+All items below were blocked by the `github-pages` gem's Jekyll 3.10 pin / plugin whitelist until
+`blog` commit `0e8023a`. None are scheduled; pick as worthwhile.
+
+- [ ] **Build-speed baseline and incremental loop.** Run `bundle exec jekyll build --incremental
+      --profile` (Jekyll 4 `Jekyll::Cache` caches converted Markdown and parsed Liquid templates)
+      to get a measured before/after; tune `cache_dir` for `bundle exec jekyll serve --livereload`.
+      Optional `liquid-c` for native Liquid rendering on Ruby 4.0.
+- [ ] **Per-tag / category landing pages.** `jekyll-archives` can generate `/tags/<tag>/` and
+      `/categories/<cat>/` from the 92 posts (today only a hand-rolled `archive.html`); wire into
+      navigation, feed and sitemap.
+- [ ] **Render diagram-as-code fences.** 3 posts have ` ```mermaid ` and 8 have ` ```plantuml `
+      fences that currently ship as plain code blocks. Add a plugin or custom Liquid tag to emit
+      SVGs at build time.
+- [ ] **Generate the JSON/LLM data files in a plugin.** `llms.txt`, `search.json`, `career.json`,
+      `resume.json`, `cv.json` and `profile.json` are hand-maintained; a small `_plugins/` generator
+      in Ruby 4 can derive them from `_posts/` and `_data/career.yml`.
+- [ ] **Include cache and link checking.** `jekyll-include-cache` for the 38 KB
+      `_includes/career-timeline.html`; add `htmlproofer` to `.github/workflows/jekyll.yml` so
+      broken links from the 92 posts fail CI (AGENTS.md currently calls link checks optional).
+- [ ] **Template hygiene.** `render_with_liquid: false` in front matter for posts with literal
+      `{{ ... }}` / `{% ... %}` (Spring SpEL examples); consider `liquid.strict_variables` and
+      `liquid.strict_filters` in `_config.yml` to catch typos at build time.
+- [ ] **PR preview builds.** Add a `pull_request` job to `.github/workflows/jekyll.yml` that builds
+      (and optionally deploys to a subpath — Jekyll 4's `post_url` includes `baseurl` now, so
+      subpath previews are safe without rewriting post links).
+- [ ] **Independent gem upgrades.** Renovate can now bump Rouge to 4.x (`>= 3.0, < 5.0`), kramdown
+      extensions, `jekyll-feed` and `jekyll-sitemap` without waiting for a `github-pages` meta-gem
+      release. Jekyll 4 features like `where_exp` binary operators and the liquefied `link` tag are
+      also available.
+- [ ] **Revisit Ruby 4.1** once `protocolbuffers/protobuf#30941` ships (the `rb_len_t` ABI fix for
+      `google-protobuf`, which `sass-embedded` needs); then bump CI `ruby-version` from `'4.0'` and
+      drop the workaround comment in `.github/workflows/jekyll.yml`.
 
 ## Site design & UX improvements (2026-12-24 review)
 
